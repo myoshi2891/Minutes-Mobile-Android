@@ -55,4 +55,5 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-02 | レビューの指摘 10 件に対応（文字起こしの状態遷移と終端の failed、FR-STT-01 のファイル入力の確認、SEC-APP-04 の暗黙の Intent、§10.1 の通信の例外、SEC-DAT-06 の期限による削除、TST-DEV-03・05 の手順、update-specs・review-findings-fix スキルの検索・検査・記録の手順） |
 | 2026-12-02 | 要件定義の 4 文書の初版と、CLAUDE.md・README・docs/README・PROGRESS・スキル・.gitignore などの規則の初版を作成（iOS 版 main `30002494`・Minutes main `9babaa7b` を参照） |

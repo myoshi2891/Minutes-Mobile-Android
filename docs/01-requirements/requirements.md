@@ -152,9 +152,9 @@ stateDiagram-v2
     finalizing --> stop_requested: Barrier 不成立（確定待ち）
     stop_requested --> finalized: 欠落を承知した例外確定（FR-FIN-02。lossRecord を記録）
     finalized --> transcribing: 文字起こしジョブ開始
-    transcribing --> transcribed: 全 Chunk 処理 + 統合完了
+    transcribing --> transcribed: 全 Chunk 処理済み（succeeded・skipped・終端の failed。FR-STT-02）+ 統合完了。失敗区間は transcribed で再試行を待つ
     transcribing --> completed: 再文字起こしの完了（P2。completed から再実行した場合。AI 議事録は保持。FR-STT-05）
-    transcribing --> transcribing: 一部失敗（再試行待ち）
+    transcribed --> transcribing: 失敗区間の再試行（FR-TRV-02。エンジンが使えなければ transcribed のまま待つ。FR-STT-06）
     transcribed --> transcribing: 再文字起こし（新しい版を作る。以前の版は保持。FR-STT-05）
     completed --> transcribing: 再文字起こし（P2。AI 議事録は保持。FR-STT-05）
     transcribed --> summarizing: AI 要約（P2）
@@ -180,8 +180,8 @@ stateDiagram-v2
 
 | ID | 要件 | フェーズ | 出典 |
 | --- | --- | --- | --- |
-| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`・`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` など）は使わない（SEC-NET-01）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
-| FR-STT-02 | 文字起こしは Chunk 単位のジョブで実行し、ジョブの状態（`pending`・`processing`・`succeeded`・`failed`・`skipped`）・試行回数・エラーの分類を永続化する。中断しても未完了の Chunk から再開する | MVP | P2 §9、iOS 版 FR-STT-02 |
+| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`・`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` など）は使わない（SEC-NET-01）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる。保存した Chunk の認識は、認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを確かめてから始める。確かめられなければ、ジョブは開始せずに待つか失敗とし（FR-STT-06）、マイクからの取り込みを始めない。確かめる方法は基本設計で決める（`checkRecognitionSupport()` は、リファレンスの記載か実機の確認で `EXTRA_AUDIO_SOURCE` への対応を示すと分かった場合に限り根拠にする。§11.9） | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
+| FR-STT-02 | 文字起こしは Chunk 単位のジョブで実行し、ジョブの状態（`pending`・`processing`・`succeeded`・`failed`・`skipped`）・試行回数・エラーの分類を永続化する。中断しても未完了の Chunk から再開する。終端の `failed`（自動の再試行を終えた失敗。上限と分類は基本設計で決める）は処理済みとして数え、会議は `transcribed` へ進み、その区間は失敗区間として利用者の再試行を待つ（FR-TRV-02） | MVP | P2 §9、iOS 版 FR-STT-02 |
 | FR-STT-03 | 前の Chunk の末尾（既定 3 秒）を重ねて認識し（Overlap）、重複を統合のときに除く。判定は記録し、画面で確認できる。①Overlap は、直前の連番の Chunk が使え（欠番・ファイル欠損・ハッシュ不一致でない）、間に空白区間がなく、直前の WAV の実際の終わり（開始サンプル + サンプル数）が後続の開始サンプルと一致するときだけ行う（サンプル番号の連続だけでは判定しない。空白区間があれば理由は `gap`、終わりと開始が合わなければ `discontinuous`）。②条件を満たさなければ Overlap なしで、後続の Chunk を先頭から通常どおり認識する（後続の先頭を空白・欠落として扱わない）。③境界ごとに判定を記録し、Overlap なしの理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`）も記録する | MVP | P1 §3.10、P2 §10.3・§11.3、iOS 版 FR-STT-03 |
 | FR-STT-04 | セグメントは `(版番号, chunk, segmentIndex)` で一意とする。同じ版の中では `(chunk, segmentIndex)` で一意。版をまたぐ参照は版番号と組にする | MVP | P2 §10.5、iOS 版 FR-STT-04 |
 | FR-STT-05 | 確定文字起こしは版番号付きで保存し、再実行すると新しい版を作り、以前の版を残す。再文字起こしは `transcribed`・`completed`（P2）から `transcribing` へ遷移し、新しい版ができるまで以前の版を表示する。完了したら元の状態（`transcribed` または `completed`）へ戻る。`completed` から再実行しても既存の AI 議事録は削除しない。各 AI 議事録はもとにした文字起こしの版番号を記録し、もとにした版が表示中の版より古ければそのことを表示する。AI 議事録の作り直しは FR-SUM-05 | MVP | P2 §11、iOS 版 FR-STT-05 |
@@ -471,6 +471,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | `Window.setHideOverlayWindows()`（API 31）と `HIDE_OVERLAY_WINDOWS` 権限 | SEC-APP-05 |
 | `AudioManager.setCommunicationDevice()`（API 31）と、Bluetooth 機器のマイクの経路 | FR-INT-03、OQ-12 |
 | AudioPlaybackCapture（API 29）が通話用途の音声を取得できないこと | §3.2 |
+| 認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを、認識の開始前に確かめる方法（`checkRecognitionSupport()` の結果がファイル入力への対応を示すか） | FR-STT-01・06 |
 | フォアグラウンドサービスの `dataSync` の実行時間の上限と `mediaProcessing` の種別（Android 15）、WorkManager の長時間の実行 | NFR-PWR-03、OQ-03 |
 | 通知の権限がないときのフォアグラウンドサービスの通知の見え方 | FR-INT-02、NFR-UX-03 |
 | ADB で導入したアプリにマニフェストの機種の制限（画面サイズの宣言など）が効かないこと | CON-03 |

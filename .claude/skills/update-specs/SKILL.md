@@ -39,10 +39,10 @@ description: docs/ の仕様書（FR・NFR・CON・INV・OQ・SEC・TST・COST�
 4. スラッシュ区切り（例: `FR-REC-04/05`）。
 
 ```bash
-grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-0[0-9]〜' -e 'FR-REC-[0-9]*・' docs CLAUDE.md README.md PROGRESS.md .claude/skills
+grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-0[0-9]〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' docs CLAUDE.md README.md PROGRESS.md .claude/skills
 ```
 
-範囲と並びの書き方は、目で展開して対象の ID が含まれるかを確かめる。
+範囲・並び・スラッシュ区切りの書き方は、完全一致の結果と合わせて、目で展開して対象の ID が含まれるかを確かめる。
 
 ## 4. 書く
 
@@ -75,8 +75,8 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-0[0-9]〜' -e 'FR-REC-[0-9]*�
 - 各文書が 2,000 行未満。
 
 ```bash
-# 定義した ID の重複
-grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD)-[0-9]+' docs/01-requirements/*.md docs/README.md | sort | uniq -d
+# 定義した ID の重複（基本設計書の BD-xxx-nn も含める。基本設計書がまだなくても動くよう find で列挙する）
+grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD)-[0-9]+|^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
 # 言語のないコードフェンス（開きのフェンスだけを判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
 awk 'FNR == 1 { inside = 0 } /^```/ { if (!inside) { if ($0 == "```") print FILENAME ":" FNR; inside = 1 } else inside = 0 }' docs/*.md docs/*/*.md
 # 行数

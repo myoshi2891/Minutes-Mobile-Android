@@ -39,7 +39,7 @@ description: docs/ の仕様書（FR・NFR・CON・INV・OQ・SEC・TST・COST�
 4. スラッシュ区切り（例: `FR-REC-04/05`）。
 
 ```bash
-grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-0[0-9]〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' docs CLAUDE.md README.md PROGRESS.md .claude/skills
+grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' docs CLAUDE.md README.md PROGRESS.md .claude/skills
 ```
 
 範囲・並び・スラッシュ区切りの書き方は、完全一致の結果と合わせて、目で展開して対象の ID が含まれるかを確かめる。

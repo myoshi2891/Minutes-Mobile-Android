@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit の設定。レビューの要らないファイルを対象から除く
+reviews:
+  path_filters:
+    # 静的解析の規則の試験用の違反例・正常例（作業単位 1 で作る）。わざと規則に違反するコード
+    - "!tools/lint-fixtures/**"

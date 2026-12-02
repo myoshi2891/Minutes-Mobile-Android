@@ -1,0 +1,58 @@
+# PROGRESS
+
+このファイルには、作業の順番・現在の作業・止まっていること・記録だけを書く。文書の状態は写さない（「状態の正」の表の場所を見る）。
+
+更新のルール: 作業の単位を始めたとき・終えたとき・止まったときに、§1・§2・§4 を同じコミットで更新する。§2 は空にしない。
+
+## 状態の正
+
+| 知りたいこと | 正 |
+| --- | --- |
+| 文書の一覧と状態 | [docs/README.md](docs/README.md) §1 |
+| 要件と未解決事項（OQ） | [requirements.md](docs/01-requirements/requirements.md) §12 |
+| オーナーの決定（UD） | [docs/README.md](docs/README.md) §5 |
+| 費用と依存 | [dependencies-and-costs.md](docs/01-requirements/dependencies-and-costs.md) |
+
+## 1. 作業の順番
+
+| 順 | 作業 | 種別 | 正 | 状態 |
+| --- | --- | --- | --- | --- |
+| 1 | 要件定義の 4 文書と、規則（CLAUDE.md・索引・スキル）の初版 | 文書 | `docs/01-requirements/`・[CLAUDE.md](CLAUDE.md) | 完了（2026-12-02） |
+| 2 | 開発環境の準備（Android Studio と Android SDK の導入、版の確認） | 環境（オーナー） | CON-08 | 未着手 |
+| 3 | 基本設計 MVP の 7 文書（architecture → recording → storage → transcription → ui → export → dev-environment） | 文書 | `docs/02-basic-design/` | 未着手 |
+| 4 | 詳細設計（dev-environment を先頭に） | 文書 | `docs/03-detailed-design/` | 未着手 |
+| 5 | 作業単位 1: 検査の基盤（Gradle のプロジェクト・静的解析の規則と違反例・正常例・フック・`scripts/check.sh`・`scripts/verify-docs.py`・tdd-implement スキル） | 実装 | BD-DEV | 未着手 |
+| 6 | 作業単位 2: 共通の土台（注入する型・手動の時計・一時ディレクトリ） | 実装 | TST-GEN 群 | 未着手 |
+| 7 | 録音 | 実装 | FR-REC 群・FR-INT 群 | 未着手 |
+| 8 | 保存 | 実装 | FR-SAV 群 | 未着手 |
+| 9 | 確定 | 実装 | FR-FIN 群 | 未着手 |
+| 10 | 復旧 | 実装 | FR-RCV 群 | 未着手 |
+| 11 | 文字起こし | 実装 | FR-STT 群 | 未着手 |
+| 12 | 画面（常駐通知を含む） | 実装 | FR-TRV 群・FR-MTG 群・FR-SET 群・NFR-UX 群 | 未着手 |
+| 13 | 書き出し | 実装 | FR-EXP 群 | 未着手 |
+| 14 | P2 の基本設計（summary-and-notes.md） | 文書 | UD-07 | 未着手 |
+
+## 2. 次のアクション
+
+- **次の 1 手**: オーナーが要件定義の 4 文書を確認し、§3 の判断待ちに答える。
+- **その後**: 基本設計 architecture.md に着手する。着手の前に、requirements.md §11 の技術情報と §11.9 の「未確認の事項」を公式の文書で確かめる。
+
+## 3. 止まっていること・オーナーの判断待ち
+
+| 事項 | 何を止めるか | 何を止めないか | 正 |
+| --- | --- | --- | --- |
+| applicationId が未決定 | 実際の会議の録音 | 設計 | CON-09 |
+| リリースの署名の鍵の作成と保管 | 実データを入れるビルドの導入 | 設計・作業単位 1 | CON-09、SEC-KEY-02 |
+| 実機の試験に使う機種 | OQ-05・13 の判断、TST-DEV 群の試験 | 設計 | OQ-05・13、COST-06 |
+| Android SDK が未導入 | 基本設計での版の確認、作業単位 1 | 基本設計の本文 | CON-08 |
+| 保存データの保護の強さ（iOS 版の `complete` に当たる保護を、アプリ独自の暗号化で行うか） | 基本設計 storage.md の該当の節 | ほかの基本設計 | OQ-10、SEC-DAT-02 |
+| サードパーティー製のキーボード（IME）への対策（Android は拒否できない。iOS 版より弱い対策でよいか） | 基本設計 ui.md の該当の節 | ほかの基本設計 | OQ-14、SEC-PLT-06 |
+| テストだけで使う依存の EPL ライセンス（JUnit 4・JUnit Jupiter、JaCoCo を選ぶ場合） | 作業単位 1 でのテストの基盤の確定 | 設計 | [dependencies-and-costs.md](docs/01-requirements/dependencies-and-costs.md) §3.2・§3.3 |
+
+## 4. 記録
+
+新しいものを上に、1 行 1 件で書く。
+
+| 日付 | 内容 |
+| --- | --- |
+| 2026-12-02 | 要件定義の 4 文書の初版と、CLAUDE.md・README・docs/README・PROGRESS・スキル・.gitignore などの規則の初版を作成（iOS 版 main `30002494`・Minutes main `9babaa7b` を参照） |

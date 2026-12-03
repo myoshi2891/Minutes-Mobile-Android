@@ -75,10 +75,10 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*�
 - 各文書が 2,000 行未満。
 
 ```bash
-# 定義した ID の重複（基本設計書の BD-xxx-nn も含める。基本設計書がまだなくても動くよう find で列挙する）
-grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD)-[0-9]+|^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
-# 言語のないコードフェンス（開きのフェンスだけを判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
-awk 'FNR == 1 { inside = 0 } /^```/ { if (!inside) { if ($0 == "```") print FILENAME ":" FNR; inside = 1 } else inside = 0 }' docs/*.md docs/*/*.md
+# 定義した ID の重複（基本設計書の BD-xxx-nn、脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書がまだなくても動くよう find で列挙する）
+grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ |^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
+# 言語のないコードフェンス（開きのフェンスだけを判定する。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'FNR == 1 { inside = 0 } /^```/ { if (!inside) { line = $0; sub(/[ \t]+$/, "", line); if (line == "```") print FILENAME ":" FNR; inside = 1 } else inside = 0 }' docs/*.md docs/*/*.md
 # 行数
 wc -l docs/*.md docs/*/*.md
 ```

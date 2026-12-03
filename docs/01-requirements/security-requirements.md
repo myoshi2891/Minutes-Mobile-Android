@@ -68,7 +68,7 @@ iOS 版の SEC の ID を同じ意味で継承し（UD-10）、Android で読み
 
 | ID | 要件 | フェーズ | 作り込み / 検証 | MASVS |
 | --- | --- | --- | --- | --- |
-| SEC-NET-01 | D1〜D5（§1.1）を端末の外へ送らない。マージ後のマニフェストに INTERNET 権限と、通信に関わる権限（ACCESS_NETWORK_STATE・ACCESS_WIFI_STATE など）を含めない。通信の API（`java.net` のソケットと URL 接続、`HttpURLConnection`、OkHttp・Ktor・Retrofit、`DownloadManager`、WebView）を使わない。例外は SEC-NET-03・04 だけとする | MVP | 実装 / CI（TST-SEC-01・03）、実機（TST-SEC-02、TST-DEV-07） | NETWORK、PRIVACY |
+| SEC-NET-01 | D1〜D5（§1.1）を、アプリ自身の通信で端末の外へ送らない。利用者の明示の操作による書き出し（SEC-DAT-06。共有シート・ストレージ アクセス フレームワークで D1〜D3 を他のアプリ・ファイルへ渡すこと）は、アプリ自身は通信しないため、この禁止の例外とする（以下の権限と通信の API の禁止は書き出しにも適用する）。マージ後のマニフェストに INTERNET 権限と、通信に関わる権限（ACCESS_NETWORK_STATE・ACCESS_WIFI_STATE など）を含めない。通信の API（`java.net` のソケットと URL 接続、`HttpURLConnection`、OkHttp・Ktor・Retrofit、`DownloadManager`、WebView）を使わない。例外は SEC-NET-03・04 だけとする | MVP | 実装 / CI（TST-SEC-01・03）、実機（TST-SEC-02、TST-DEV-07） | NETWORK、PRIVACY |
 | SEC-NET-02 | 要約は端末内のモデルだけで行う。Gemini API・Firebase AI Logic・Vertex AI・クラウドへ切り替わるハイブリッド推論を使わない。使うモデルの指定は 1 か所に集め、レビューと静的解析（no_private_cloud_model）で確かめる | P2 | P2 の基本設計・実装 / 単体・レビュー（TST-SUM-05）、静的解析（TST-CI-03） | PRIVACY |
 | SEC-NET-03 | 認識サービス（OS 側）による認識モデルの取得は、アプリの通信ではなく OS の通信として例外とする。利用者の明示の操作でだけ始め、始める前に説明する（FR-STT-07）。アプリから会議のデータを渡さない | MVP | 基本設計（文字起こし）・実装 / UI（説明の表示）、実機（TST-SEC-02。認識サービス側の通信として別に記録する） | PRIVACY |
 | SEC-NET-04 | 代替エンジン（FR-STT-11）のモデルは、利用者が端末の外で入手したファイルを取り込む方式（ストレージ アクセス フレームワーク。INTERNET 権限は要らない）を優先し、SHA-256 を検証してから使う。アプリ自身が取得する場合は、①既定はオフ ②接続先を許可リストで限り、リダイレクト先も確かめる ③送るのはモデルの名前だけ ④ハッシュを検証してから使う ⑤通信のコードは 1 つの型に集める、をすべて満たす。INTERNET 権限を足すことはオーナーの確認を要する | P2 | P2 の基本設計・実装 / 単体（ハッシュの検証）、CI（TST-SEC-01 の許可リスト）、レビュー | NETWORK |
@@ -84,7 +84,7 @@ iOS 版の SEC の ID を同じ意味で継承し（UD-10）、Android で読み
 | SEC-DAT-03 | `android:allowBackup="false"` と `android:dataExtractionRules`（`<cloud-backup>` と `<device-transfer>` の両方ですべて除外する）で、Google のバックアップと端末間の移行から除外し、そのことを設定画面に表示する（FR-SET-03）。アンインストールと「ストレージを消去」で録音と手動ノートがすべて失われ、残すには書き出すしかないことを、初回の説明（FR-CNS-03）と設定画面で明示する。保存のルートを作る処理は 1 か所（保存ルートの型）に集める | MVP | 実装 / CI（TST-SEC-03・04）、実機（TST-DEV-08） | STORAGE、PRIVACY |
 | SEC-DAT-04 | 外部ストレージ・共有ストレージ（`getExternalFilesDir()`・`Environment.getExternalStorage*`・`MediaStore`）を使わない。ContentProvider を公開しない（書き出しに使う `FileProvider` は `exported="false"` とし、一時的な URI の権限だけを渡す）。`requestLegacyExternalStorage` を使わない | MVP | 実装 / 静的解析（no_documents_directory）、CI（TST-SEC-03） | STORAGE |
 | SEC-DAT-05 | 会議の削除では、Chunk・一時ファイル・隔離したファイル・文字起こし・要約・ノート・メタデータ・書き出し用の一時ファイルをすべて削除し、予約済みのジョブと通知も取り消す（FR-MTG-03） | MVP | 詳細設計・実装 / 結合（TST-SEC-05） | STORAGE |
-| SEC-DAT-06 | 書き出しは利用者の明示の操作でだけ行う（FR-EXP-03 の表示を伴う）。共有の完了は確実には受け取れないため（OQ-07）、書き出し用の一時ファイルは書き出しの直後には消さず、作成から保持期間（受け取り側が開き終えるのに足りる長さ。値は基本設計で決める）を過ぎたら期限切れとして削除する。削除は起動時と書き出しのときに行い、期限切れのものだけを消す（期限内のものは残す）。作成の時刻は注入した時計で記録する。会議の削除では期限によらず消す（SEC-DAT-05） | MVP | 基本設計（書き出し）・実装 / 結合、静的解析（no_share_link） | STORAGE、PLATFORM |
+| SEC-DAT-06 | 書き出しは利用者の明示の操作でだけ行う（FR-EXP-03 の表示を伴う）。共有の完了は確実には受け取れないため（OQ-07）、書き出し用の一時ファイルは書き出しの直後には消さず、作成から保持期間（受け取り側が開き終えるのに足りる長さ。値は基本設計で決める）を過ぎたら期限切れとして削除する。削除は起動時と書き出しのときに加えて、保持期間の満了の後に、再起動や次の書き出しを待たずに走る契機でも行う（契機の方式は基本設計で決める。OQ-07）。どの契機でも期限切れのものだけを消す（期限内のものは残す）。作成の時刻は注入した時計で記録する。会議の削除では期限によらず消す（SEC-DAT-05） | MVP | 基本設計（書き出し）・実装 / 結合、静的解析（no_share_link） | STORAGE、PLATFORM |
 | SEC-DAT-07 | SharedPreferences・DataStore に D1〜D3 と秘密情報を保存しない。使えるのは、設定を扱う型の中で許可した鍵だけとする | MVP | 実装 / 静的解析（no_direct_user_defaults）、レビュー | STORAGE |
 | SEC-DAT-08 | アプリ独自の暗号化は OQ-10 の結論に従い、P2 でアプリのロック（SEC-APP-02）と合わせて評価し直す | P2 | P2 の基本設計 / P2 の基本設計で定める | CRYPTO |
 

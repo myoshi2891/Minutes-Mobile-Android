@@ -55,6 +55,7 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-03 | レビューの指摘 8 件に対応（FR-REC-04 の空白区間を単調時計で記録、状態遷移図の割り込みからの自動再開、NFR-REL-04・FR-SAV-05 の書き込み待ちの扱い、D1〜D3 の書き出しの例外、SEC-PLT-07 の `setLocalOnly` の残る危険、TST-GEN-01 の適用範囲、update-specs スキルの ID の重複とコードフェンスの検査） |
 | 2026-12-02 | レビューの指摘 3 件に対応（FR-STT-12 の録音中の自動開始の待ち行列と TST-STT-10 の追加、SEC-APP-05・TST-SEC-14 の部分的な重なり、update-specs スキルの範囲の検索） |
 | 2026-12-02 | レビューの指摘 10 件に対応（文字起こしの状態遷移と終端の failed、FR-STT-01 のファイル入力の確認、SEC-APP-04 の暗黙の Intent、§10.1 の通信の例外、SEC-DAT-06 の期限による削除、TST-DEV-03・05 の手順、update-specs・review-findings-fix スキルの検索・検査・記録の手順） |
 | 2026-12-02 | 要件定義の 4 文書の初版と、CLAUDE.md・README・docs/README・PROGRESS・スキル・.gitignore などの規則の初版を作成（iOS 版 main `30002494`・Minutes main `9babaa7b` を参照） |

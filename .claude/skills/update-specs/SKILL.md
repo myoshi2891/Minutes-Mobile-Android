@@ -77,8 +77,8 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*�
 ```bash
 # 定義した ID の重複（基本設計書の BD-xxx-nn、脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書がまだなくても動くよう find で列挙する）
 grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ |^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
-# 言語のないコードフェンス（開きのフェンスだけを判定する。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
-awk 'FNR == 1 { inside = 0 } /^```/ { if (!inside) { line = $0; sub(/[ \t]+$/, "", line); if (line == "```") print FILENAME ":" FNR; inside = 1 } else inside = 0 }' docs/*.md docs/*/*.md
+# 言語のないコードフェンス（3 個以上のバッククォートの開きのフェンスだけを判定する。閉じは開きと同じ数以上のバッククォートだけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'FNR == 1 { open = 0 } /^```/ { line = $0; sub(/[ \t]+$/, "", line); match(line, /^`+/); len = RLENGTH; if (!open) { if (len == length(line)) print FILENAME ":" FNR; open = len } else if (len == length(line) && len >= open) open = 0 }' docs/*.md docs/*/*.md
 # 行数
 wc -l docs/*.md docs/*/*.md
 ```

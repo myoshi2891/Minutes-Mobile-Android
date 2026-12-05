@@ -153,7 +153,7 @@ stateDiagram-v2
     finalizing --> stop_requested: Barrier 不成立（確定待ち）
     stop_requested --> finalized: 欠落を承知した例外確定（FR-FIN-02。lossRecord を記録）
     finalized --> transcribing: 文字起こしジョブ開始
-    transcribing --> transcribed: 全 Chunk 処理済み（succeeded・skipped・終端の failed。FR-STT-02）+ 統合完了。失敗区間は transcribed で再試行を待つ
+    transcribing --> transcribed: finalized・transcribed から始めた処理（最初の文字起こし・再文字起こし・失敗区間の再試行）で、全 Chunk 処理済み（succeeded・skipped・終端の failed。FR-STT-02）+ 統合完了。失敗区間は transcribed で再試行を待つ
     transcribing --> completed: 再文字起こしの完了（P2。completed から再実行した場合。AI 議事録は保持。FR-STT-05）
     transcribed --> transcribing: 失敗区間の再試行（FR-TRV-02。エンジンが使えなければ transcribed のまま待つ。FR-STT-06）
     transcribed --> transcribing: 再文字起こし（新しい版を作る。以前の版は保持。FR-STT-05）
@@ -181,7 +181,7 @@ stateDiagram-v2
 
 | ID | 要件 | フェーズ | 出典 |
 | --- | --- | --- | --- |
-| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`・`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` など）は使わない（SEC-NET-01）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる。保存した Chunk の認識は、認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを確かめてから始める。確かめられなければ、ジョブは開始せずに待つか失敗とし（FR-STT-06）、マイクからの取り込みを始めない。確かめる方法は基本設計で決める（`checkRecognitionSupport()` は、リファレンスの記載か実機の確認で `EXTRA_AUDIO_SOURCE` への対応を示すと分かった場合に限り根拠にする。§11.9） | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
+| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`・`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` など）は使わない（SEC-NET-01）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる。保存した Chunk の認識は、認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを確かめてから始める。確かめられなければ、ジョブは開始せずに待つか失敗とし（FR-STT-06）、マイクからの取り込みを始めない。確かめる方法は基本設計で決める（`checkRecognitionSupport()` は、リファレンスの記載か実機の確認で `EXTRA_AUDIO_SOURCE` への対応を示すと分かった場合に限り根拠にする。§11.9）。確定のときの検証（FR-FIN-01 の②）に加えて、各 Chunk の音声を認識サービスに渡す直前に、そのファイルの SHA-256 を記録と照合し、一致したときだけその Chunk の認識を始める。一致しなければ認識に渡さず、改ざん・破損として記録し、ハッシュ不一致の Chunk として文字起こしの対象から外す（FR-FIN-02 の③、SEC-INT-01）。録音のファイルとハッシュは変更・削除しない | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
 | FR-STT-02 | 文字起こしは Chunk 単位のジョブで実行し、ジョブの状態（`pending`・`processing`・`succeeded`・`failed`・`skipped`）・試行回数・エラーの分類を永続化する。中断しても未完了の Chunk から再開する。終端の `failed`（自動の再試行を終えた失敗。上限と分類は基本設計で決める）は処理済みとして数え、会議は `transcribed` へ進み、その区間は失敗区間として利用者の再試行を待つ（FR-TRV-02） | MVP | P2 §9、iOS 版 FR-STT-02 |
 | FR-STT-03 | 前の Chunk の末尾（既定 3 秒）を重ねて認識し（Overlap）、重複を統合のときに除く。判定は記録し、画面で確認できる。①Overlap は、直前の連番の Chunk が使え（欠番・ファイル欠損・ハッシュ不一致でない）、間に空白区間がなく、直前の WAV の実際の終わり（開始サンプル + サンプル数）が後続の開始サンプルと一致するときだけ行う（サンプル番号の連続だけでは判定しない。空白区間があれば理由は `gap`、終わりと開始が合わなければ `discontinuous`）。②条件を満たさなければ Overlap なしで、後続の Chunk を先頭から通常どおり認識する（後続の先頭を空白・欠落として扱わない）。③境界ごとに判定を記録し、Overlap なしの理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`）も記録する | MVP | P1 §3.10、P2 §10.3・§11.3、iOS 版 FR-STT-03 |
 | FR-STT-04 | セグメントは `(版番号, chunk, segmentIndex)` で一意とする。同じ版の中では `(chunk, segmentIndex)` で一意。版をまたぐ参照は版番号と組にする | MVP | P2 §10.5、iOS 版 FR-STT-04 |

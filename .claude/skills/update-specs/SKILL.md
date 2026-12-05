@@ -1,0 +1,95 @@
+---
+name: update-specs
+description: docs/ の仕様書（FR・NFR・CON・INV・OQ・SEC・TST・COST・UD・BD）を追加・変更・廃止するとき、基本設計・詳細設計を書くときに使う。「仕様書を更新」「要件を追加」「要件を変更」「要件を廃止」「設計書を直す」「基本設計を更新」「OQ を解決」「UD を記録」「update the spec」などで起動する。ID で影響を分析し、同じ作業で関連する文書を直し、PROGRESS.md の次のアクションまで更新する。Kotlin の実装には使わない。
+---
+
+# 仕様書の更新（update-specs）
+
+`docs/` の仕様書を変えるときの手順。ID の体系と出典の書き方は [docs/README.md](../../../docs/README.md) §3、文書の規約は同 §2・§4 による。
+
+## 1. 変更の種類と置き場所を決める
+
+| 変更するもの | 置き場所 |
+| --- | --- |
+| FR・NFR・CON・INV・OQ | `docs/01-requirements/requirements.md` |
+| SEC（と §10.1 の禁止事項・§11 の MASVS 対応表） | `docs/01-requirements/security-requirements.md` |
+| TST | `docs/01-requirements/test-requirements.md` |
+| COST・依存の台帳 | `docs/01-requirements/dependencies-and-costs.md` |
+| UD | `docs/README.md` §5 |
+| OQ の解決 | requirements.md §12 の状態の列と、基本設計の README（`docs/02-basic-design/README.md` ができたら、その §3） |
+| BD | 各基本設計書の §1（architecture.md は §3） |
+
+## 2. 止めてオーナーに聞く
+
+次の変更は、オーナーの答えを得るまで書かない。答えを得たら、オーナーの言葉で記録する。
+
+- 費用が発生するもの、GPL 系・EPL・独自のライセンス（UD-05）。
+- 新しい UD。
+- applicationId とリリースの署名の鍵（CON-09）。
+- 要件の削除、MVP と P2 の入れ替え。
+- INTERNET 権限の追加（SEC-NET-01・04）。
+
+## 3. 影響を分析する
+
+`docs/`・`CLAUDE.md`・`README.md`・`PROGRESS.md`・`.claude/skills/` を、ID の 4 つの書き方と、古い値・機能の名前で検索する。
+
+1. 完全一致（例: `FR-REC-05`）。
+2. 群（例: `FR-REC 群`）。
+3. 範囲と並び（例: `FR-REC-01〜09`・`FR-REC-04・05`）。
+4. スラッシュ区切り（例: `FR-REC-04/05`）。
+
+```bash
+grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' docs CLAUDE.md README.md PROGRESS.md .claude/skills
+```
+
+範囲・並び・スラッシュ区切りの書き方は、完全一致の結果と合わせて、目で展開して対象の ID が含まれるかを確かめる。
+
+## 4. 書く
+
+- ID は再利用しない。廃止は行を残して「廃止（理由・日付）」と書く。
+- iOS 版から継承した ID は同じ意味で使う。Android 固有の要件は群の末尾に追番する。
+- 必須の列を埋める: FR・NFR は出典とフェーズ、CON は出典、SEC はフェーズ・作り込み / 検証・MASVS、TST は対応する要件とレベル。
+- SEC の MASVS の列を変えたら、security-requirements.md §11 の対応表も同じ作業で直す。
+- 基本設計・詳細設計の各節の冒頭に「満たす要件:」を書き、「セキュリティ」と「テスト観点」の節を置く。
+- 技術の版数・提供状況には、確認日と出典の URL を添える。記憶で書かない。
+- 実機で確かめていないことは断定せず、requirements.md §10（断定しない事項）か §11.9（未確認の事項）か OQ へ送る。
+- 1 文書は 2,000 行未満。図は Mermaid。コードフェンスには言語を指定する。
+- 利用者の氏名・メールアドレスなどの個人情報を書かない。
+
+## 5. 状態の記載場所をすべて更新する
+
+- `docs/README.md` §1（文書の一覧と状態）。
+- `docs/02-basic-design/README.md`・`docs/03-detailed-design/README.md` の §1（できたら）。
+- `README.md` の「現在の状態」。
+- `CLAUDE.md` の §1（食い違うときだけ）。
+- `PROGRESS.md` §1。
+
+## 6. 確かめる
+
+`scripts/verify-docs.py` ができるまでは、手作業で次を確かめる。
+
+- 定義した ID（表の行の先頭）に重複がない。
+- 本文で参照する ID がすべて定義されている（範囲・並び・群も展開して確かめる）。
+- 相対リンクの先が存在する。
+- コードフェンスに言語がある。
+- 各文書が 2,000 行未満。
+
+```bash
+# 定義した ID の重複（基本設計書の BD-xxx-nn、脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書がまだなくても動くよう find で列挙する）
+grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ |^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
+# 言語のないコードフェンス（行頭の空白 0〜3 個に続く 3 個以上のバッククォートかチルダの開きのフェンスを判定する。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'FNR == 1 { open = 0 } { line = $0; sub(/[ \t]+$/, "", line); match(line, /^ */); ind = RLENGTH; if (ind > 3) next; rest = substr(line, ind + 1); ch = substr(rest, 1, 1); if (ch == "`") match(rest, /^`+/); else if (ch == "~") match(rest, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(rest, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch } else if (ch == och && len >= open && info == "") open = 0 }' docs/*.md docs/*/*.md
+# 行数
+wc -l docs/*.md docs/*/*.md
+```
+
+## 7. PROGRESS.md を更新する
+
+- §1 の状態。
+- §2 の次のアクション（空にしない）。
+- §3 の止まっていること（増えた・解けたもの）。
+- §4 の先頭に 1 行の記録。
+
+## 8. コミット
+
+頼まれたときだけ、`dev` で `docs(<scope>): <subject>` の形式でコミットする。

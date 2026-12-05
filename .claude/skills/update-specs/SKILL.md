@@ -77,8 +77,8 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*�
 ```bash
 # 定義した ID の重複（基本設計書の BD-xxx-nn、脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書がまだなくても動くよう find で列挙する）
 grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ |^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
-# 言語のないコードフェンス（3 個以上のバッククォートの開きのフェンスだけを判定する。閉じは開きと同じ数以上のバッククォートだけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
-awk 'FNR == 1 { open = 0 } /^```/ { line = $0; sub(/[ \t]+$/, "", line); match(line, /^`+/); len = RLENGTH; if (!open) { if (len == length(line)) print FILENAME ":" FNR; open = len } else if (len == length(line) && len >= open) open = 0 }' docs/*.md docs/*/*.md
+# 言語のないコードフェンス（行頭の空白 0〜3 個に続く 3 個以上のバッククォートかチルダの開きのフェンスを判定する。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'FNR == 1 { open = 0 } { line = $0; sub(/[ \t]+$/, "", line); match(line, /^ */); ind = RLENGTH; if (ind > 3) next; rest = substr(line, ind + 1); ch = substr(rest, 1, 1); if (ch == "`") match(rest, /^`+/); else if (ch == "~") match(rest, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(rest, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch } else if (ch == och && len >= open && info == "") open = 0 }' docs/*.md docs/*/*.md
 # 行数
 wc -l docs/*.md docs/*/*.md
 ```

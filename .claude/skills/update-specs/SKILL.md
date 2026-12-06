@@ -75,12 +75,12 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*�
 - 各文書が 2,000 行未満。
 
 ```bash
-# 定義した ID の重複（基本設計書の BD-xxx-nn、脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書がまだなくても動くよう find で列挙する）
-grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ |^\| BD-[A-Z0-9]+-[0-9]+' docs/01-requirements/*.md docs/README.md $(find docs/02-basic-design -name '*.md' 2>/dev/null) | sort | uniq -d
-# 言語のないコードフェンス（行頭の空白 0〜3 個に続く 3 個以上のバッククォートかチルダの開きのフェンスを判定する。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
-awk 'FNR == 1 { open = 0 } { line = $0; sub(/[ \t]+$/, "", line); match(line, /^ */); ind = RLENGTH; if (ind > 3) next; rest = substr(line, ind + 1); ch = substr(rest, 1, 1); if (ch == "`") match(rest, /^`+/); else if (ch == "~") match(rest, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(rest, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch } else if (ch == och && len >= open && info == "") open = 0 }' docs/*.md docs/*/*.md
-# 行数
-wc -l docs/*.md docs/*/*.md
+# 定義した ID の重複（脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書では BD-xxx-nn だけを数える。基本設計書の表の行の先頭の OQ・T などは参照で、定義ではないため。基本設計書がまだなくても動くよう find で列挙し、/dev/null を足して標準入力を待たないようにする）
+{ grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ ' docs/01-requirements/*.md docs/README.md; grep -ohE '^\| BD-[A-Z0-9]+-[0-9]+' /dev/null $(find docs/02-basic-design -name '*.md' 2>/dev/null); } | sort | uniq -d
+# 言語のないコードフェンス（3 個以上のバッククォートかチルダの開きのフェンスを判定する。引用（行頭の `>`）の印を外し、字下げの深さによらず判定するので、リストの項目の中（4 個以上の空白で字下げしたものを含む）と引用の中のフェンスも見る。字下げしたコードブロックは使わない規約（docs/README.md §2）のため、字下げは区別しない。引用の中で開いたフェンスは、同じ深さの引用の行でだけ閉じる。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'FNR == 1 { open = 0 } { line = $0; sub(/[ \t]+$/, "", line); depth = 0; while ((!open || depth < odepth) && match(line, /^[ \t]*>[ ]?/)) { line = substr(line, RLENGTH + 1); depth++ } sub(/^[ \t]+/, "", line); ch = substr(line, 1, 1); if (ch == "`") match(line, /^`+/); else if (ch == "~") match(line, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(line, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch; odepth = depth } else if (ch == och && len >= open && info == "") open = 0 }' docs/*.md docs/*/*.md
+# 行数（2,000 行以上の文書だけを表示する。何も出なければ合格。wc -l は末尾に改行のない最後の行を数えないため awk の NR で数える）
+for f in docs/*.md docs/*/*.md; do awk -v f="$f" 'END { if (NR >= 2000) print f ": " NR " 行（2,000 行未満にする）" }' "$f"; done
 ```
 
 ## 7. PROGRESS.md を更新する

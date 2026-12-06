@@ -52,50 +52,51 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 - 版は、2026-12-02 に公式のリリース（GitHub の Releases の最新の安定版）で確認した。Android Gradle Plugin と AndroidX は、2026-12-06 に Google の Maven（`maven-metadata.xml` の、接尾辞のない最新の版）で確認した。確認できなかったものは「要確認」とし、開発環境の基本設計の着手時に確かめる。3 か月以上経ったら確かめ直す。
 - ライセンスは、リポジトリの LICENSE と GitHub のライセンスの判定で確認した。
 - 状態は「候補」（採否は基本設計）・「採用」・「不採用」・「オーナー確認待ち」のいずれかとする。
+- 「通信」と「保守の状況」の列には、§4 の手順 4・6 で確かめた結果と確認日を書く（SEC-SUP-02）。行を足すときは両方を書く。「未確認」の行は、確かめて記録するまで状態を「採用」にしない（2026-12-06 の時点の行はすべて未確認で、採用の前に確かめる）。
 
 ### 3.1 アプリに組み込む公式の言語・ライブラリ
 
 アプリに組み込む依存として、この台帳と許可リスト（`tools/dependency-allowlist.json`。作業単位 1 で作る）で管理し、最小限にする。
 
-| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 候補（CON-04） |
-| kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 候補 |
-| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06） | Gradle の依存 | MVP | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03） |
-| AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 候補 |
+| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 通信（§4 の手順 4） | 保守の状況（§4 の手順 6） | 状態 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 候補（CON-04） |
+| kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 候補 |
+| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06） | Gradle の依存 | MVP | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03） |
+| AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 未確認 | 未確認 | 候補 |
 
 ### 3.2 開発ツール（アプリに組み込まない）
 
-| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Gradle | ビルド | Apache-2.0 | 9.9.3（2026-12-02） | Gradle wrapper（`distributionSha256Sum` を設定する。SEC-SUP-01） | MVP | 候補 |
-| Android Gradle Plugin | Android のビルド | Apache-2.0 | 9.5.3（2026-12-06。Gradle 9.6.0 以上・JDK 17 以上、API 37 まで対応。[requirements.md](requirements.md) §11.10.1） | Gradle のプラグイン | MVP | 候補 |
-| Kotlin のコンパイラーと Gradle のプラグイン | コンパイル | Apache-2.0 | 2.4.21（2026-12-02） | Gradle のプラグイン | MVP | 候補 |
-| Android Lint | 静的解析 | Apache-2.0 | Android Gradle Plugin に同梱 | Android Gradle Plugin | MVP | 候補 |
-| detekt | 静的解析（[security-requirements.md](security-requirements.md) §10.1） | Apache-2.0 | 1.23.8（2026-12-02。Kotlin 2.4 への対応は要確認） | Gradle のプラグインか単体のバイナリ | MVP | 候補 |
-| ktlint | 整形 | MIT | 1.8.0（2026-12-02） | 単体のバイナリか Gradle のプラグイン | MVP | 候補（ktfmt と比べて決める） |
-| ktfmt | 整形 | Apache-2.0 | 0.65.1（2026-12-02） | 単体のバイナリか Gradle のプラグイン | MVP | 候補（ktlint と比べて決める） |
-| gitleaks | 秘密情報の検出（SEC-SUP-03） | MIT | 8.30.1（2026-12-02） | 単体のバイナリ（`tools/versions` で版と SHA-256 を管理）。GitHub Action（v2 以降）は独自の利用条件のため使わない | MVP | 候補 |
-| Kover | カバレッジ（TST-CI-07） | Apache-2.0 | 0.9.11（2026-12-02） | Gradle のプラグイン | MVP | 候補（JaCoCo と比べて決める） |
-| JaCoCo | カバレッジ（TST-CI-07） | EPL-2.0 | 0.8.16（2026-12-02） | Gradle のプラグイン | MVP | 候補（EPL はオーナー承認済み。UD-13。Kover と比べて決める） |
+| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 通信（§4 の手順 4） | 保守の状況（§4 の手順 6） | 状態 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gradle | ビルド | Apache-2.0 | 9.9.3（2026-12-02） | Gradle wrapper（`distributionSha256Sum` を設定する。SEC-SUP-01） | MVP | 未確認 | 未確認 | 候補 |
+| Android Gradle Plugin | Android のビルド | Apache-2.0 | 9.5.3（2026-12-06。Gradle 9.6.0 以上・JDK 17 以上、API 37 まで対応。[requirements.md](requirements.md) §11.10.1） | Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補 |
+| Kotlin のコンパイラーと Gradle のプラグイン | コンパイル | Apache-2.0 | 2.4.21（2026-12-02） | Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補 |
+| Android Lint | 静的解析 | Apache-2.0 | Android Gradle Plugin に同梱 | Android Gradle Plugin | MVP | 未確認 | 未確認 | 候補 |
+| detekt | 静的解析（[security-requirements.md](security-requirements.md) §10.1） | Apache-2.0 | 1.23.8（2026-12-02。Kotlin 2.4 への対応は要確認） | Gradle のプラグインか単体のバイナリ | MVP | 未確認 | 未確認 | 候補 |
+| ktlint | 整形 | MIT | 1.8.0（2026-12-02） | 単体のバイナリか Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補（ktfmt と比べて決める） |
+| ktfmt | 整形 | Apache-2.0 | 0.65.1（2026-12-02） | 単体のバイナリか Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補（ktlint と比べて決める） |
+| gitleaks | 秘密情報の検出（SEC-SUP-03） | MIT | 8.30.1（2026-12-02） | 単体のバイナリ（`tools/versions` で版と SHA-256 を管理）。GitHub Action（v2 以降）は独自の利用条件のため使わない | MVP | 未確認 | 未確認 | 候補 |
+| Kover | カバレッジ（TST-CI-07） | Apache-2.0 | 0.9.11（2026-12-02） | Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補（JaCoCo と比べて決める） |
+| JaCoCo | カバレッジ（TST-CI-07） | EPL-2.0 | 0.8.16（2026-12-02） | Gradle のプラグイン | MVP | 未確認 | 未確認 | 候補（EPL はオーナー承認済み。UD-13。Kover と比べて決める） |
 
 ### 3.3 テストだけで使う依存（アプリに組み込まない）
 
-| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
-| --- | --- | --- | --- | --- | --- | --- |
-| JUnit 4 | 単体テスト。端末上のテスト（AndroidX Test）で事実上必要 | EPL-1.0 | 4.13.2（2026-12-02） | テストの依存 | MVP | 候補（EPL はオーナー承認済み。UD-13） |
-| JUnit Jupiter（JUnit 5 以降。現在の系列は JUnit 6） | JVM の単体テスト | EPL-2.0 | 6.1.3（2026-12-02） | テストの依存 | MVP | 候補（EPL はオーナー承認済み。UD-13。JUnit 4 との使い分けは開発環境の基本設計） |
-| kotlinx-coroutines-test | 仮想時間での試験（TST-GEN-01） | Apache-2.0 | 1.11.0（2026-12-02。kotlinx-coroutines と同じ版） | テストの依存 | MVP | 候補 |
-| Robolectric | JVM 上での Android の API の試験 | MIT | 4.18.1（2026-12-02） | テストの依存 | MVP | 候補 |
-| AndroidX Test・Compose UI Test・UI Automator・Jetpack Benchmark | 端末上のテスト・画面の試験・性能の計測 | Apache-2.0 | AndroidX Test の runner・core・rules 1.7.0、ext-junit 1.3.0、Compose UI Test 1.13.1、UI Automator 2.4.1、Benchmark 1.5.0（2026-12-06） | テストの依存 | MVP | 候補 |
+| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 通信（§4 の手順 4） | 保守の状況（§4 の手順 6） | 状態 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| JUnit 4 | 単体テスト。端末上のテスト（AndroidX Test）で事実上必要 | EPL-1.0 | 4.13.2（2026-12-02） | テストの依存 | MVP | 未確認 | 未確認 | 候補（EPL はオーナー承認済み。UD-13） |
+| JUnit Jupiter（JUnit 5 以降。現在の系列は JUnit 6） | JVM の単体テスト | EPL-2.0 | 6.1.3（2026-12-02） | テストの依存 | MVP | 未確認 | 未確認 | 候補（EPL はオーナー承認済み。UD-13。JUnit 4 との使い分けは開発環境の基本設計） |
+| kotlinx-coroutines-test | 仮想時間での試験（TST-GEN-01） | Apache-2.0 | 1.11.0（2026-12-02。kotlinx-coroutines と同じ版） | テストの依存 | MVP | 未確認 | 未確認 | 候補 |
+| Robolectric | JVM 上での Android の API の試験 | MIT | 4.18.1（2026-12-02） | テストの依存 | MVP | 未確認 | 未確認 | 候補 |
+| AndroidX Test・Compose UI Test・UI Automator・Jetpack Benchmark | 端末上のテスト・画面の試験・性能の計測 | Apache-2.0 | AndroidX Test の runner・core・rules 1.7.0、ext-junit 1.3.0、Compose UI Test 1.13.1、UI Automator 2.4.1、Benchmark 1.5.0（2026-12-06） | テストの依存 | MVP | 未確認 | 未確認 | 候補 |
 
 ### 3.4 候補（P2 以降。採用の前に §4 を通す）
 
-| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
-| --- | --- | --- | --- | --- | --- | --- |
-| whisper.cpp | 文字起こしの代替エンジン（FR-STT-11） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.9.6（2026-12-02） | ネイティブのライブラリ（NDK） | P2（OQ-05 で MVP に繰り上げうる） | 候補 |
-| sherpa-onnx | 文字起こしの代替エンジン（FR-STT-11） | Apache-2.0（モデルのライセンスは別に確かめる。COST-05） | 2.0.3（2026-12-02） | ネイティブのライブラリ（NDK）と Kotlin の API | P2（OQ-05 で MVP に繰り上げうる） | 候補 |
-| llama.cpp | 端末内 LLM のランタイム（FR-SUM-01） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.1.0（2026-12-02） | ネイティブのライブラリ（NDK） | P2 | 候補（OQ-06） |
+| 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 通信（§4 の手順 4） | 保守の状況（§4 の手順 6） | 状態 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| whisper.cpp | 文字起こしの代替エンジン（FR-STT-11） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.9.6（2026-12-02） | ネイティブのライブラリ（NDK） | P2（OQ-05 で MVP に繰り上げうる） | 未確認 | 未確認 | 候補 |
+| sherpa-onnx | 文字起こしの代替エンジン（FR-STT-11） | Apache-2.0（モデルのライセンスは別に確かめる。COST-05） | 2.0.3（2026-12-02） | ネイティブのライブラリ（NDK）と Kotlin の API | P2（OQ-05 で MVP に繰り上げうる） | 未確認 | 未確認 | 候補 |
+| llama.cpp | 端末内 LLM のランタイム（FR-SUM-01） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.1.0（2026-12-02） | ネイティブのライブラリ（NDK） | P2 | 未確認 | 未確認 | 候補（OQ-06） |
 
 ### 3.5 採用しないもの
 
@@ -130,7 +131,21 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 次は 2026-12-06 に確認した。
 
 - Android Gradle Plugin: <https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml>、<https://developer.android.com/build/releases/gradle-plugin>
-- AndroidX（core・activity・lifecycle・Compose・WorkManager・Room・biometric・AndroidX Test・UI Automator・Benchmark）: Google の Maven の各ライブラリの `maven-metadata.xml`（<https://dl.google.com/android/maven2/> の下）
+- AndroidX: Google の Maven の各ライブラリの `maven-metadata.xml`
+  - core-ktx: <https://dl.google.com/android/maven2/androidx/core/core-ktx/maven-metadata.xml>
+  - activity-compose: <https://dl.google.com/android/maven2/androidx/activity/activity-compose/maven-metadata.xml>
+  - lifecycle（lifecycle-runtime-ktx）: <https://dl.google.com/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/maven-metadata.xml>
+  - Compose BOM: <https://dl.google.com/android/maven2/androidx/compose/compose-bom/maven-metadata.xml>
+  - Compose の ui: <https://dl.google.com/android/maven2/androidx/compose/ui/ui/maven-metadata.xml>
+  - Material 3: <https://dl.google.com/android/maven2/androidx/compose/material3/material3/maven-metadata.xml>
+  - work-runtime-ktx: <https://dl.google.com/android/maven2/androidx/work/work-runtime-ktx/maven-metadata.xml>
+  - room-runtime: <https://dl.google.com/android/maven2/androidx/room/room-runtime/maven-metadata.xml>
+  - biometric: <https://dl.google.com/android/maven2/androidx/biometric/biometric/maven-metadata.xml>
+  - AndroidX Test の runner・core・rules: <https://dl.google.com/android/maven2/androidx/test/runner/maven-metadata.xml>、<https://dl.google.com/android/maven2/androidx/test/core/maven-metadata.xml>、<https://dl.google.com/android/maven2/androidx/test/rules/maven-metadata.xml>
+  - AndroidX Test の ext-junit: <https://dl.google.com/android/maven2/androidx/test/ext/junit/maven-metadata.xml>
+  - Compose UI Test（ui-test-junit4）: <https://dl.google.com/android/maven2/androidx/compose/ui/ui-test-junit4/maven-metadata.xml>
+  - UI Automator: <https://dl.google.com/android/maven2/androidx/test/uiautomator/uiautomator/maven-metadata.xml>
+  - Benchmark（benchmark-junit4・benchmark-macro-junit4）: <https://dl.google.com/android/maven2/androidx/benchmark/benchmark-junit4/maven-metadata.xml>、<https://dl.google.com/android/maven2/androidx/benchmark/benchmark-macro-junit4/maven-metadata.xml>
 
 ## 4. 依存を追加するときの手順
 
@@ -142,4 +157,4 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 4. **通信**: 解析・テレメトリ・自動の更新・モデルの自動の取得を含め、外部へ通信しないか。する場合は SEC-NET-04 に従い、INTERNET 権限を足すことはオーナーに確認する。
 5. **最新の安定版と版の固定**: 公式のリリースで最新の安定版を確かめ、確認日を記録する。アプリの依存は、バージョンカタログ・ロックファイル・依存の検証メタデータをコミットする（SEC-SUP-01）。開発ツールは、版・取得元・SHA-256 を §3 と `tools/versions` に記録し、導入のスクリプトは一致したときだけ展開し、検査は版を照合する。版を変えるときは、台帳と `tools/versions` を同じ PR で直す。モデルは、版・取得元・SHA-256 を記録し、ハッシュを検証してから使う。
 6. **保守の状況**: 直近の更新・未対応の脆弱性・最新の Android と Kotlin への対応を確かめる。
-7. **記録**: §3 に 1 行足し、PR の説明にも書く。アプリに組み込む依存は、同じ PR で許可リスト（`tools/dependency-allowlist.json`。項目: 識別子・取得元・版・ライセンス・承認日・台帳の行）に足す。**台帳と許可リストの一方だけを直した PR は統合しない。**
+7. **記録**: §3 に 1 行足し（手順 4 の通信と手順 6 の保守の状況の結果と確認日を、それぞれの列に必ず書く）、PR の説明にも書く。アプリに組み込む依存は、同じ PR で許可リスト（`tools/dependency-allowlist.json`。項目: 識別子・取得元・版・ライセンス・承認日・台帳の行）に足す。**台帳と許可リストの一方だけを直した PR は統合しない。**

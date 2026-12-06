@@ -18,8 +18,8 @@
 | 順 | 作業 | 種別 | 正 | 状態 |
 | --- | --- | --- | --- | --- |
 | 1 | 要件定義の 4 文書と、規則（CLAUDE.md・索引・スキル）の初版 | 文書 | `docs/01-requirements/`・[CLAUDE.md](CLAUDE.md) | 完了（2026-12-02） |
-| 2 | 開発環境の準備（Android Studio と Android SDK の導入、版の確認） | 環境（オーナー） | CON-08 | 未着手 |
-| 3 | 基本設計 MVP の 7 文書（architecture → recording → storage → transcription → ui → export → dev-environment） | 文書 | `docs/02-basic-design/` | 未着手 |
+| 2 | 開発環境の準備（Android Studio と Android SDK の導入、版の確認） | 環境（オーナー） | CON-08 | 完了（2026-12-06 に確認。版は [requirements.md](docs/01-requirements/requirements.md) §11.10.1） |
+| 3 | 基本設計 MVP の 7 文書（architecture → recording → storage → transcription → ui → export → dev-environment） | 文書 | [docs/02-basic-design/README.md](docs/02-basic-design/README.md) | 進行中（architecture.md 初版。次は recording.md） |
 | 4 | 詳細設計（dev-environment を先頭に） | 文書 | `docs/03-detailed-design/` | 未着手 |
 | 5 | 作業単位 1: 検査の基盤（Gradle のプロジェクト・静的解析の規則と違反例・正常例・フック・`scripts/check.sh`・`scripts/verify-docs.py`・tdd-implement スキル） | 実装 | BD-DEV | 未着手 |
 | 6 | 作業単位 2: 共通の土台（注入する型・手動の時計・一時ディレクトリ） | 実装 | TST-GEN 群 | 未着手 |
@@ -34,8 +34,8 @@
 
 ## 2. 次のアクション
 
-- **次の 1 手**: オーナーが要件定義の 4 文書を確認し、§3 の判断待ちに答える。
-- **その後**: 基本設計 architecture.md に着手する。着手の前に、requirements.md §11 の技術情報と §11.9 の「未確認の事項」を公式の文書で確かめる。
+- **次の 1 手**: 基本設計 recording.md に着手し、OQ-11（無音化の検出と空白区間の境界）・OQ-12（Bluetooth のマイク）・OQ-13（メーカーの省電力機能への対策）を決める。着手の前に、Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否を公式の文書で確かめる（requirements.md §11.9 の「一部確認」の行）。前提は architecture.md の BD-ARC-04・08・09・12 と §4。
+- **その後**: storage.md（OQ-02・08・09。UD-11 を反映）→ transcription.md（OQ-03・05）→ ui.md（OQ-04。UD-12 を反映）→ export.md（OQ-07）→ dev-environment.md の順に進める。
 
 ## 3. 止まっていること・オーナーの判断待ち
 
@@ -44,10 +44,6 @@
 | applicationId が未決定 | 実際の会議の録音 | 設計 | CON-09 |
 | リリースの署名の鍵の作成と保管 | 実データを入れるビルドの導入 | 設計・作業単位 1 | CON-09、SEC-KEY-02 |
 | 実機の試験に使う機種 | OQ-05・13 の判断、TST-DEV 群の試験 | 設計 | OQ-05・13、COST-06 |
-| Android SDK が未導入 | 基本設計での版の確認、作業単位 1 | 基本設計の本文 | CON-08 |
-| 保存データの保護の強さ（iOS 版の `complete` に当たる保護を、アプリ独自の暗号化で行うか） | 基本設計 storage.md の該当の節 | ほかの基本設計 | OQ-10、SEC-DAT-02 |
-| サードパーティー製のキーボード（IME）への対策（Android は拒否できない。iOS 版より弱い対策でよいか） | 基本設計 ui.md の該当の節 | ほかの基本設計 | OQ-14、SEC-PLT-06 |
-| テストだけで使う依存の EPL ライセンス（JUnit 4・JUnit Jupiter、JaCoCo を選ぶ場合） | 作業単位 1 でのテストの基盤の確定 | 設計 | [dependencies-and-costs.md](docs/01-requirements/dependencies-and-costs.md) §3.2・§3.3 |
 
 ## 4. 記録
 
@@ -55,6 +51,8 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-06 | レビューの指摘 11 件に対応（FR-STT-02 の終端の状態を始めた状態に合わせ、P2 の completed からの失敗区間の再試行を状態遷移図に追加、FR-INT-03・FR-SAV-04・TST-INT-04・TST-SAV-03 の背面の通知から停止理由を外す、FR-STT-05・SEC-INT-03・TST-STT-09・TST-SEC-11 の照合に通らない版の表示と会議の削除の例外、no_legacy_speech_recognizer と FR-STT-01 の `ACTION_RECOGNIZE_SPEECH` の扱い、TST-CI-05 の取得元とテレメトリの検査、TST-RCV-01 の `lossRecord` の時点、CLAUDE.md の実時間の待ちを単体・結合に限定、update-specs スキルのリスト・引用の中のフェンスと末尾に改行のない行の数え方） |
+| 2026-12-06 | オーナーの決定 UD-11〜13 を記録（OQ-10: MVP は CE ストレージだけ、OQ-14: IME は学習の無効化と警告、EPL の JUnit 4・JUnit Jupiter・JaCoCo をテストと開発の道具に限り承認）。Android Studio と SDK の導入を確認し、requirements.md §11.9 を SDK の `api-versions.xml`・ソースと公式の文書で確認して §11.10 に記録（§11.7 の限定配布を 50 台に、§11.8 の Live Updates を API 36.1 に訂正）。基本設計の README.md と architecture.md（BD-ARC-01〜12）の初版を作成 |
 | 2026-12-05 | レビューの指摘 4 件に対応（FR-FIN-01 の未保存の記録に SHA-256 を含め、復旧で正式な名前のファイルと照合して消す・TST-RCV-01 の③、NFR-UX-03・SEC-PLT-07・TST-DEV-12 のロック画面の表示を状態と経過時間に限定、TST-SEC-02・TST-DEV-07 の承認したモデルの取得の通信を別に記録、update-specs スキルの字下げとチルダのフェンスの検査） |
 | 2026-12-05 | レビューの指摘 4 件に対応（FR-STT-01・SEC-INT-01・TST-STT-01 の認識の直前のハッシュの照合、状態遷移図の `transcribing → transcribed` の開始状態の区別、TST-RCV-01 の FR-SAV-05 の表示を時間を超えた書き込み待ちに限定、update-specs スキルの 4 個以上のバッククォートのフェンスの検査） |
 | 2026-12-03 | レビューの指摘 4 件に対応（FR-FIN-01 の未保存の記録に書き込み待ちの Chunk を含める、SEC-NET-01 の書き出しの例外、SEC-DAT-06 の期限の後の削除の契機、TST-SEC-01 の SEC-NET-04 承認後の照合） |

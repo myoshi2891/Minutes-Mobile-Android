@@ -5,8 +5,9 @@ Android スマートフォンだけで会議を録音し、アプリ自身は端
 ## 現在の状態
 
 - 要件定義の 4 文書の初版（2026-12-02）。
+- 基本設計に着手（architecture.md の初版、2026-12-06）。残りの MVP の 6 文書は未着手。
 - アプリと Gradle のプロジェクトは未着手。
-- 次は基本設計（MVP の 7 文書）。作業の順番と次のアクションは [PROGRESS.md](PROGRESS.md) を参照。
+- 作業の順番と次のアクションは [PROGRESS.md](PROGRESS.md) を参照。
 
 ## ドキュメント
 
@@ -15,6 +16,7 @@ Android スマートフォンだけで会議を録音し、アプリ自身は端
 - [セキュリティ・プライバシー要件](docs/01-requirements/security-requirements.md)
 - [テスト要件](docs/01-requirements/test-requirements.md)
 - [依存・ライセンス・費用の台帳](docs/01-requirements/dependencies-and-costs.md)
+- [基本設計書](docs/02-basic-design/README.md) — 文書の一覧と OQ の解決の状況
 
 ## 検査
 

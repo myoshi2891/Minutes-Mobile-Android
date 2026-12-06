@@ -16,7 +16,7 @@
 
 | ID | 項目 | 費用（調査時点の目安。要確認） | いつ必要か | 状態 |
 | --- | --- | --- | --- | --- |
-| COST-01 | Google Play Console の開発者アカウントの登録 | 25 米ドル（1 回。[requirements.md](requirements.md) §11.7） | Google Play で配布するとき | 不要（UD-02。ADB で自分の端末へ導入する）。限定配布のアカウントは無料（最大 20 台）だが、当面は使わない |
+| COST-01 | Google Play Console の開発者アカウントの登録 | 25 米ドル（1 回。[requirements.md](requirements.md) §11.7） | Google Play で配布するとき | 不要（UD-02。ADB で自分の端末へ導入する）。限定配布のアカウントは無料（最大 50 台。2026-12-06 に確認）だが、当面は使わない |
 | COST-02 | GitHub Actions | 公開リポジトリの標準のランナーは無償。非公開にした場合や大きなランナーは課金 | CI をクラウドで動かすとき | 要確認（使うかは開発環境の基本設計で決める） |
 | COST-03 | クラウドの端末での試験（Firebase Test Lab など） | 無料の枠を超えると課金 | 実機の試験を外部の端末で行うとき | 使用しない（要確認。会議のデータに当たる試験データを外へ出さない） |
 | COST-04 | 有償の SDK・有償版（商用の音声認識の SDK など） | 製品による | — | 使用しない |
@@ -30,7 +30,7 @@ Android のフレームワークと Java の標準 API は、アプリに追加�
 
 | API | 用途 | フェーズ | 注意点 |
 | --- | --- | --- | --- |
-| `AudioRecord`・`AudioManager`・`AudioDeviceCallback` | 録音・入力経路・無音化の検出 | MVP | 無音化の検出は要確認（[requirements.md](requirements.md) §11.9、OQ-11） |
+| `AudioRecord`・`AudioManager`・`AudioDeviceCallback` | 録音・入力経路・無音化の検出 | MVP | 無音化の検出の API は確認した（[requirements.md](requirements.md) §11.10）。検出の方式は OQ-11 |
 | `android.speech.SpeechRecognizer` | 端末内の音声認識 | MVP | 認識モデルは認識サービスが取得する（SEC-NET-03）。端末内で完結しない認識は使わない（SEC-NET-01） |
 | `java.security.MessageDigest` | SHA-256 | MVP | — |
 | `android.database.sqlite` | OS 同梱の SQLite | MVP | 薄い自作のラッパーか Room かは OQ-02 |
@@ -49,7 +49,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 
 ## 3. ライブラリと開発ツールの台帳
 
-- 版は、2026-12-02 に公式のリリース（GitHub の Releases の最新の安定版）で確認した。確認できなかったものは「要確認」とし、開発環境の基本設計の着手時に確かめる。3 か月以上経ったら確かめ直す。
+- 版は、2026-12-02 に公式のリリース（GitHub の Releases の最新の安定版）で確認した。Android Gradle Plugin と AndroidX は、2026-12-06 に Google の Maven（`maven-metadata.xml` の、接尾辞のない最新の版）で確認した。確認できなかったものは「要確認」とし、開発環境の基本設計の着手時に確かめる。3 か月以上経ったら確かめ直す。
 - ライセンスは、リポジトリの LICENSE と GitHub のライセンスの判定で確認した。
 - 状態は「候補」（採否は基本設計）・「採用」・「不採用」・「オーナー確認待ち」のいずれかとする。
 
@@ -61,15 +61,15 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | --- | --- | --- | --- | --- | --- | --- |
 | Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 候補（CON-04） |
 | kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 候補 |
-| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | 要確認（ライブラリごとに Google の Maven で確かめる） | Gradle の依存 | MVP | 候補（採否は基本設計） |
-| AndroidX biometric | アプリのロック | Apache-2.0 | 要確認 | Gradle の依存 | P2 | 候補 |
+| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06） | Gradle の依存 | MVP | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03） |
+| AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 候補 |
 
 ### 3.2 開発ツール（アプリに組み込まない）
 
 | 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Gradle | ビルド | Apache-2.0 | 9.9.3（2026-12-02） | Gradle wrapper（`distributionSha256Sum` を設定する。SEC-SUP-01） | MVP | 候補 |
-| Android Gradle Plugin | Android のビルド | Apache-2.0 | 要確認（Google の Maven で確かめる） | Gradle のプラグイン | MVP | 候補 |
+| Android Gradle Plugin | Android のビルド | Apache-2.0 | 9.5.3（2026-12-06。Gradle 9.6.0 以上・JDK 17 以上、API 37 まで対応。[requirements.md](requirements.md) §11.10.1） | Gradle のプラグイン | MVP | 候補 |
 | Kotlin のコンパイラーと Gradle のプラグイン | コンパイル | Apache-2.0 | 2.4.21（2026-12-02） | Gradle のプラグイン | MVP | 候補 |
 | Android Lint | 静的解析 | Apache-2.0 | Android Gradle Plugin に同梱 | Android Gradle Plugin | MVP | 候補 |
 | detekt | 静的解析（[security-requirements.md](security-requirements.md) §10.1） | Apache-2.0 | 1.23.8（2026-12-02。Kotlin 2.4 への対応は要確認） | Gradle のプラグインか単体のバイナリ | MVP | 候補 |
@@ -77,17 +77,17 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | ktfmt | 整形 | Apache-2.0 | 0.65.1（2026-12-02） | 単体のバイナリか Gradle のプラグイン | MVP | 候補（ktlint と比べて決める） |
 | gitleaks | 秘密情報の検出（SEC-SUP-03） | MIT | 8.30.1（2026-12-02） | 単体のバイナリ（`tools/versions` で版と SHA-256 を管理）。GitHub Action（v2 以降）は独自の利用条件のため使わない | MVP | 候補 |
 | Kover | カバレッジ（TST-CI-07） | Apache-2.0 | 0.9.11（2026-12-02） | Gradle のプラグイン | MVP | 候補（JaCoCo と比べて決める） |
-| JaCoCo | カバレッジ（TST-CI-07） | EPL-2.0 | 0.8.16（2026-12-02） | Gradle のプラグイン | MVP | 候補。EPL のためオーナー確認の対象 |
+| JaCoCo | カバレッジ（TST-CI-07） | EPL-2.0 | 0.8.16（2026-12-02） | Gradle のプラグイン | MVP | 候補（EPL はオーナー承認済み。UD-13。Kover と比べて決める） |
 
 ### 3.3 テストだけで使う依存（アプリに組み込まない）
 
 | 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 状態 |
 | --- | --- | --- | --- | --- | --- | --- |
-| JUnit 4 | 単体テスト。端末上のテスト（AndroidX Test）で事実上必要 | EPL-1.0 | 4.13.2（2026-12-02） | テストの依存 | MVP | オーナー確認待ち（EPL。PROGRESS.md §3） |
-| JUnit Jupiter（JUnit 5 以降。現在の系列は JUnit 6） | JVM の単体テスト | EPL-2.0 | 6.1.3（2026-12-02） | テストの依存 | MVP | オーナー確認待ち（EPL。PROGRESS.md §3） |
+| JUnit 4 | 単体テスト。端末上のテスト（AndroidX Test）で事実上必要 | EPL-1.0 | 4.13.2（2026-12-02） | テストの依存 | MVP | 候補（EPL はオーナー承認済み。UD-13） |
+| JUnit Jupiter（JUnit 5 以降。現在の系列は JUnit 6） | JVM の単体テスト | EPL-2.0 | 6.1.3（2026-12-02） | テストの依存 | MVP | 候補（EPL はオーナー承認済み。UD-13。JUnit 4 との使い分けは開発環境の基本設計） |
 | kotlinx-coroutines-test | 仮想時間での試験（TST-GEN-01） | Apache-2.0 | 1.11.0（2026-12-02。kotlinx-coroutines と同じ版） | テストの依存 | MVP | 候補 |
 | Robolectric | JVM 上での Android の API の試験 | MIT | 4.18.1（2026-12-02） | テストの依存 | MVP | 候補 |
-| AndroidX Test・Compose UI Test・UI Automator・Jetpack Benchmark | 端末上のテスト・画面の試験・性能の計測 | Apache-2.0 | 要確認 | テストの依存 | MVP | 候補 |
+| AndroidX Test・Compose UI Test・UI Automator・Jetpack Benchmark | 端末上のテスト・画面の試験・性能の計測 | Apache-2.0 | AndroidX Test の runner・core・rules 1.7.0、ext-junit 1.3.0、Compose UI Test 1.13.1、UI Automator 2.4.1、Benchmark 1.5.0（2026-12-06） | テストの依存 | MVP | 候補 |
 
 ### 3.4 候補（P2 以降。採用の前に §4 を通す）
 
@@ -109,7 +109,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 
 ### 3.6 版の出典
 
-いずれも 2026-12-02 に確認した。
+次は 2026-12-02 に確認した。
 
 - Kotlin: <https://github.com/JetBrains/kotlin/releases>
 - kotlinx-coroutines: <https://github.com/Kotlin/kotlinx.coroutines/releases>
@@ -126,6 +126,11 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 - whisper.cpp: <https://github.com/ggml-org/whisper.cpp/releases>
 - sherpa-onnx: <https://github.com/k2-fsa/sherpa-onnx/releases>
 - llama.cpp: <https://github.com/ggml-org/llama.cpp/releases>
+
+次は 2026-12-06 に確認した。
+
+- Android Gradle Plugin: <https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml>、<https://developer.android.com/build/releases/gradle-plugin>
+- AndroidX（core・activity・lifecycle・Compose・WorkManager・Room・biometric・AndroidX Test・UI Automator・Benchmark）: Google の Maven の各ライブラリの `maven-metadata.xml`（<https://dl.google.com/android/maven2/> の下）
 
 ## 4. 依存を追加するときの手順
 

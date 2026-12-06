@@ -51,6 +51,7 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-06 | レビューの指摘 10 件に対応（TST-STT-05 の照合に通る版がないときの表示、TST-DEV-10 でロックだけを理由とする延期を不合格に、architecture.md の録音中の経過時間を単調時計で測ること（§6）と根拠のセグメント ID に版番号を含めること（§10）、依存の台帳に通信と保守の状況の列と AndroidX の版の出典の URL を追加、docs/README.md の BD の置き場所の例外、update-specs スキルの CRLF のフェンス・引用の終わりで閉じるフェンス・群の並びの検索） |
 | 2026-12-06 | レビューの指摘 11 件に対応（FR-STT-02 の終端の状態を始めた状態に合わせ、P2 の completed からの失敗区間の再試行を状態遷移図に追加、FR-INT-03・FR-SAV-04・TST-INT-04・TST-SAV-03 の背面の通知から停止理由を外す、FR-STT-05・SEC-INT-03・TST-STT-09・TST-SEC-11 の照合に通らない版の表示と会議の削除の例外、no_legacy_speech_recognizer と FR-STT-01 の `ACTION_RECOGNIZE_SPEECH` の扱い、TST-CI-05 の取得元とテレメトリの検査、TST-RCV-01 の `lossRecord` の時点、CLAUDE.md の実時間の待ちを単体・結合に限定、update-specs スキルのリスト・引用の中のフェンスと末尾に改行のない行の数え方） |
 | 2026-12-06 | オーナーの決定 UD-11〜13 を記録（OQ-10: MVP は CE ストレージだけ、OQ-14: IME は学習の無効化と警告、EPL の JUnit 4・JUnit Jupiter・JaCoCo をテストと開発の道具に限り承認）。Android Studio と SDK の導入を確認し、requirements.md §11.9 を SDK の `api-versions.xml`・ソースと公式の文書で確認して §11.10 に記録（§11.7 の限定配布を 50 台に、§11.8 の Live Updates を API 36.1 に訂正）。基本設計の README.md と architecture.md（BD-ARC-01〜12）の初版を作成 |
 | 2026-12-05 | レビューの指摘 4 件に対応（FR-FIN-01 の未保存の記録に SHA-256 を含め、復旧で正式な名前のファイルと照合して消す・TST-RCV-01 の③、NFR-UX-03・SEC-PLT-07・TST-DEV-12 のロック画面の表示を状態と経過時間に限定、TST-SEC-02・TST-DEV-07 の承認したモデルの取得の通信を別に記録、update-specs スキルの字下げとチルダのフェンスの検査） |

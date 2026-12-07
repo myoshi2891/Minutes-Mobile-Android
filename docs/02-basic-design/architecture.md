@@ -4,7 +4,7 @@
 | --- | --- |
 | 版 | 1.0（初版） |
 | 作成日 | 2026-12-06（技術情報の確認日 2026-12-06） |
-| 満たす要件 ID | FR-FIN-03、FR-REC-04・05・07・09、FR-RCV-01・04・05、NFR-REL-05、NFR-PRF-01、NFR-PWR-02、NFR-MNT-01〜05、SEC-NET-01・05・06、SEC-DAT-01・03・04・07、SEC-LOG-01〜05、SEC-APP-03・04、SEC-PLT-04・05・07、SEC-INP-03、TST-GEN-01〜08、INV-01〜10 |
+| 満たす要件 ID | FR-FIN-03、FR-REC-04・05・07・09、FR-RCV-01・04・05、FR-SAV-04・05、NFR-REL-04・05、NFR-PRF-01、NFR-PWR-02、NFR-MNT-01〜05、SEC-NET-01・05・06、SEC-DAT-01・03・04・07、SEC-LOG-01〜05、SEC-APP-03・04、SEC-PLT-04・05・07、SEC-INP-03、TST-GEN-01〜08、INV-01〜10 |
 | 解決する未解決事項 | —（OQ-10・14 はオーナーの決定 UD-11・12 で解決し、本書はそれを前提にする。OQ の一覧は [README.md](README.md) §3） |
 | 参照元 | Minutes P1 §1・§5・§6・§27、Minutes P2 §4・§6・§25、iOS 版の基本設計 `architecture.md`（別リポジトリ `Minutes-Mobile` の `docs/02-basic-design/`、main `30002494`、2026-12-01 時点） |
 | 関連文書 | `recording.md`・`storage.md`・`transcription.md`・`ui.md`・`export.md`・`dev-environment.md`（いずれも予定。[README.md](README.md) §1） |
@@ -160,7 +160,7 @@ flowchart TB
 
 ## 3. 主要な設計決定
 
-満たす要件: FR-REC-04・05・07・09、FR-RCV-01、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
+満たす要件: FR-REC-04・05・07・09、FR-RCV-01、FR-SAV-04・05、FR-STT-12、NFR-REL-04、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
 
 | ID | 決定 | 理由 | 退けた代替案 |
 | --- | --- | --- | --- |
@@ -171,23 +171,24 @@ flowchart TB
 | BD-ARC-05 | INTERNET 権限を宣言せず、アプリのコードは通信の API を持たない。MVP には通信を集める型も置かない | 通信しないことを、マージ後のマニフェストの検査と静的解析で機械的に確かめられる（SEC-NET-01、TST-SEC-01）。集める型は、P2 でオーナーが INTERNET 権限を承認したときに初めて作る（SEC-NET-04） | 将来のために通信の層を先に用意する（使わないコードが攻撃面になる） |
 | BD-ARC-06 | ログは型付きの事象（列挙・sealed の型）だけを受け付け、自由な文字列を渡せる入口を作らない | 本文・タイトル・絶対パスをログに書く経路をコンパイルの時点で塞げる（SEC-LOG-03）。出力先を差し替えて検査できる（TST-SEC-07） | 各所で `Log.d(TAG, "...$value")` を書く（レビューでしか防げない） |
 | BD-ARC-07 | アプリに組み込む依存は、Kotlin の標準ライブラリ・kotlinx-coroutines・AndroidX（いずれも Apache-2.0。[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §3.1）に限り、それ以外のサードパーティー製品は MVP で 0 件とする。個々の AndroidX の採否は各文書で決める（Room は OQ-02、WorkManager は OQ-03） | OS 標準と公式のライブラリで足りる（NFR-MNT-03）。管理するサプライチェーンが小さくなる（SEC-SUP 群） | DI・ログ・ZIP・JSON などのサードパーティーのライブラリを入れる |
-| BD-ARC-08 | 録音中は文字起こしを実行しない。録音の経路は文字起こしの状態を参照しない | 録音の継続を最優先にする（NFR-PWR-02、INV-01）。録音中に開始の要求が来たら、録音の確定の後まで延期する（FR-STT-12）。録音の開始は、実行中の文字起こしに中止を指示するが、停止の確認を待たない（止められない実行の例外は NFR-PWR-02 と `transcription.md`） | 録音と並行して文字起こしを進める（発熱・音切れ、認識サービスとの同時の録音で自分の録音が無音化されうる） |
+| BD-ARC-08 | 録音中は文字起こしを実行しない。録音の経路は文字起こしの状態を参照しない | 録音の継続を最優先にする（NFR-PWR-02、INV-01）。録音中に開始の要求が来たら、その録音が終わる（録音のセッションが止まる）まで延期し、終わったら始める。録音した会議の確定は待たない（FR-STT-12、TST-STT-10）。録音の開始は、実行中の文字起こしに中止を指示するが、停止の確認を待たない（止められない実行の例外は NFR-PWR-02 と `transcription.md`） | 録音と並行して文字起こしを進める（発熱・音切れ、認識サービスとの同時の録音で自分の録音が無音化されうる） |
 | BD-ARC-09 | 録音はマイク種別のフォアグラウンドサービスで動かし、録音のセッションはプロセスの寿命の持ち主（コンポジションルートが作る録音の制御の型）が持つ。Activity と ViewModel は StateFlow で観察し、操作を伝えるだけにする。OS によるサービスの再起動では録音を再開しない（`onStartCommand` は `START_NOT_STICKY` の予定。`recording.md` で確定） | 構成の変更や Activity の破棄で録音が途切れない（FR-REC-09）。録音は同意の確認と前面の操作からだけ始める（FR-REC-05、SEC-PRV-02）。背面から作り直したサービスはマイクを使えない（§1） | ViewModel が録音を持つ（Activity の終了で止まる）。再起動のたびに自動で録音を再開する（同意のない録音になり、マイクも使えない） |
 | BD-ARC-10 | 単一のプロセスで動かす（`android:process` で分けない） | ファイルと DB の書き手が 1 つになり、録音中の会議が 1 件であること（FR-REC-07）をプロセスの中で保てる。状態の共有にプロセス間通信が要らない。プロセスの終了は、分けても同じく起きうるので、復旧（BD-ARC-12）で扱う | 録音を別のプロセスに分ける（プロセス間通信、DB の多重の接近、`Application` が 2 つになる） |
 | BD-ARC-11 | DI のフレームワークを使わず、`Application` が持つコンポジションルートで依存を手で組み立てる。Activity・Service・ViewModel はそこから依存を受け取る | 依存を増やさない（BD-ARC-07）。注釈の処理やコードの生成が要らない。注入の点（§7）がコードの上で明示され、テストでは偽物を渡して組み立てられる | Hilt（プラグインとコードの生成でビルドが複雑になる）、Koin（サードパーティー製で、解決の誤りが実行時まで分からない） |
 | BD-ARC-12 | プロセスの起動時に、復旧（中断した会議の検出と確定の再開、未完了のジョブの回収、前回の終了理由の記録。FR-RCV-01・04・05）を始め、終わるまで新しい録音の開始を受け付けない。復旧は Main の外で行い、画面には「復旧中」を出す | 強制終了の後の会議と新しい会議が混ざらない。復旧の前に録音を始めると、同時に 1 件（FR-REC-07）の判定が崩れる。Main を塞ぐと ANR になる | 画面の表示と並行に復旧し、録音の開始を妨げない（復旧中の会議と新しい会議が競合する） |
+| BD-ARC-13 | 録音パイプラインは、ファイルへの書き込み（書きかけのファイルへの追記と、完成した Chunk の保存）を保存の文脈へ依頼するだけにし、完了を待たずにリングバッファの取り出しを続ける。書き込み待ち（完成して保存を依頼したが、正式な名前での保存が終わっていない Chunk）と、書き込みに失敗して保持中の Chunk は、合わせて上限 20 件（初期値。約 10 分・約 18 MiB）までメモリに持つ。完成から 5 秒（初期値）を超えて書き込み待ちの Chunk は、FR-SAV-05 の件数の表示に含める。上限に達したら、取り出したサンプルを黙って捨てず、FR-SAV-04 の例外として停止する（停止理由は FR-SAV-04 のとおりで、遅れだけなら `write_failed`）。取り出しをどの文脈で行うか（§4 の直列のディスパッチャーか、専用のスレッドか）は `recording.md` で決める。初期値は `storage.md` と実機の計測（TST-DEV-06）で見直す | ①書き込みが滞っても取り出しが止まらないので、書き込みの遅れでリングバッファがあふれて音声を失うことがない。滞った間に失いうるのは、アプリが終了した場合の書き込み待ち・保持中の Chunk だけで、その件数を FR-SAV-05 で示す（NFR-REL-04）。②上限の 20 件は iOS 版の保持の上限（iOS 版の基本設計 `storage.md` §6）と同じ。③表示の閾値の 5 秒は、保存の一時的な遅れで表示が明滅しないことと、1 Chunk の保証（NFR-REL-04）が崩れたことを 1 Chunk の長さ（30 秒）より十分早く知らせることの兼ね合いで置いた仮の値で、保存にかかる時間は実機で測って見直す | 取り出しの文脈で追記の完了を待つ（書き込みが滞るとリングバッファがあふれ、遅れの間の音声を失う。防ぐにはリングバッファを書き込みの最悪の遅れより大きくする必要があるが、その遅れに上限がない） |
 
 ---
 
 ## 4. 並行性モデル（Kotlin のコルーチン）
 
-満たす要件: NFR-MNT-01、NFR-PRF-01、TST-GEN-01・05
+満たす要件: NFR-MNT-01、NFR-PRF-01、NFR-REL-04、FR-SAV-04・05、TST-GEN-01・05
 
 | 実行の文脈 | 置くもの | してはいけないこと |
 | --- | --- | --- |
 | 音声の読み出しのスレッド（専用のスレッド 1 本） | `AudioRecord.read()` のブロッキングの読み出し、事前に確保したリングバッファへの書き込み、カウンタの原子的な更新 | メモリの確保、ロックの待ち、ファイルの入出力、ログ、コルーチンの起動・送信、Main との同期（NFR-PRF-01） |
-| 録音パイプライン（注入した直列のディスパッチャー） | リングバッファの取り出し、変換、VAD、Chunk の組み立て、書きかけのファイルへの追記 | 画面の更新を待つこと、文字起こしの状態を参照すること |
-| 保存（注入した直列のディスパッチャー） | メタデータの DB、Chunk の確定、SHA-256、未保存の記録 | 録音パイプラインを待たせる長い処理（確定の検証は別の作業として実行する） |
+| 録音パイプライン（注入した直列のディスパッチャー） | リングバッファの取り出し、変換、VAD、Chunk の組み立て、書きかけのファイルへの追記と Chunk の保存の依頼（完了を待たない。BD-ARC-13） | 画面の更新を待つこと、ファイルの書き込みの完了を待つこと（BD-ARC-13）、文字起こしの状態を参照すること |
+| 保存（注入した直列のディスパッチャー） | 書きかけのファイルへの追記、メタデータの DB、Chunk の確定、SHA-256、未保存の記録 | 録音パイプラインを待たせる長い処理（確定の検証は別の作業として実行する） |
 | 文字起こし（注入した直列のディスパッチャー） | ジョブの取得・実行・統合、認識の直前の SHA-256 の照合 | 録音のファイルの変更・削除（INV-03） |
 | Main | Compose、ViewModel、OS の入口のライフサイクルの受け取り、`SpeechRecognizer` の呼び出し（§1） | ファイルの入出力、SHA-256、DB |
 
@@ -198,6 +199,7 @@ flowchart TB
 - 取り消しを握りつぶさない。`runCatching` や `catch (e: Exception)` で包むときは `CancellationException` を投げ直す（構造化された並行性を壊さない）。
 - 非同期の応答は、要求 ID か世代番号で対応付け、古い応答を別の要求の完了として扱わない（TST-GEN-05）。例: 録音のセッションの世代、ジョブの実行の世代（試行回数は応答の照合に使わない）、認識の要求 ID（認識サービスのコールバックは、前のセッションから遅れて届きうる）。
 - 録音パイプラインを起こす周期（初期値 100 ms）は**起こすための合図であって時計ではない**。時刻は取り出したサンプル数だけで数える（INV-08）。合図の方式は詳細設計で確定する。
+- 録音パイプラインはファイルの書き込みの完了を待たない（BD-ARC-13）。保存の文脈の書き込みが滞っても取り出しは続くので、書き込みの遅れではリングバッファはあふれない。あふれは取り出しの処理そのものの遅れでだけ起き、§6 のとおり落としたフレーム数から空白区間として記録する（容量とあふれの検出は `recording.md`）。書き込みが滞った間は、書き込み待ち・保持中の Chunk の件数を FR-SAV-05 で示し、上限に達したら FR-SAV-04 の例外として停止する（値は BD-ARC-13）。
 - Kotlin のコンパイラーの警告と Android Lint の警告をエラーとして扱う（CON-04、NFR-MNT-01、TST-CI-01）。
 
 ---
@@ -274,7 +276,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | 音声認識のエンジン | `SpeechRecognizer`（端末内） | 決めた結果・エラー・遅れた応答を返すエンジン | 文字起こし |
 | 認識の可否・モデルの有無 | `SpeechRecognizer` の問い合わせ | 任意の値 | 文字起こし・設定の画面（FR-SET-01） |
 | 空き容量 | `StorageManager`・`StatFs`（OQ-08） | 任意の値 | 容量の縮退 |
-| ファイルの書き込みの失敗 | —（実際の失敗） | 指定した回数だけ失敗させる | 保存・書き出し |
+| ファイルの書き込みの失敗・遅れ | —（実際の失敗・遅れ） | 指定した回数だけ失敗させる。完了を任意の時点まで止める（BD-ARC-13） | 保存・書き出し |
 | 温度・省電力・バッテリー最適化 | `PowerManager` | 任意の値と変化の通知 | 文字起こしの延期、設定の画面 |
 | 背面の実行 | OQ-03 の方式（WorkManager かフォアグラウンドサービス） | 開始・打ち切りを任意に発火 | 文字起こし |
 | 状態の表示（常駐通知・ローカル通知） | `NotificationManager` | 呼び出しを記録するだけ | 録音・文字起こし |
@@ -365,6 +367,8 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 
 ### 12.1 脅威と設計上の対策
 
+満たす要件: SEC-NET-01・06、SEC-DAT-01〜03・05、SEC-LOG-01〜03、SEC-APP-01・03〜05、SEC-PLT-01・02・06〜08、SEC-PRV-02、SEC-INT-01、SEC-INP-01・02、SEC-SUP-01〜04・07、SEC-KEY-02
+
 | 脅威 | 設計での対策 | 定める文書 |
 | --- | --- | --- |
 | T-01 紛失・盗難 | CE ストレージ（UD-11）。D1・D2 を DB に置かない（BD-ARC-03） | `storage.md` |
@@ -383,6 +387,8 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | T-14 デバッグできるビルドと ADB | 実データは `debuggable=false` のリリースビルドにだけ入れ、デバッグビルドは applicationId を分ける（CON-09） | `dev-environment.md` |
 
 ### 12.2 設計・実装で必ず確かめる注意点
+
+満たす要件: SEC-NET-01、SEC-DAT-01・04〜07、SEC-LOG-03、SEC-APP-03・04、SEC-PLT-01・07、SEC-PRV-03、SEC-INP-01・03、SEC-INT-01・02、SEC-SUP-05、FR-RCV-05、FR-STT-01
 
 各文書の「セキュリティ」節に詳細を置く。ここは横断の一覧である。
 
@@ -413,6 +419,8 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 
 ### 13.1 テストの配置
 
+満たす要件: NFR-MNT-02、TST-CI-02・08、TST-DEV 群
+
 | レベル | 対象 | 実行 |
 | --- | --- | --- |
 | 単体（JVM のモジュール） | ドメインのすべてのロジック、変換と Chunk の分割、WAV、統合、ジョブの判定 | 開発機の JVM。プッシュの前（[test-requirements.md](../01-requirements/test-requirements.md) §1.1） |
@@ -422,6 +430,8 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | 実機 | ロック中の録音、割り込み、経路の変更、プロセスの終了、長時間、通信量ゼロ、省電力機能、ロック画面の表示 | 利用者の端末（機種は未定）。機能の完成時 |
 
 ### 13.2 設計・実装で必ず確かめる注意点
+
+満たす要件: TST-GEN-01〜03・05〜08、TST-FIN-03、TST-SAV-01・02、TST-STT-03、TST-RCV-01〜03、TST-INT-09、TST-CI-02・08、INV-05
 
 | No. | 注意点 | 対応する要件 |
 | --- | --- | --- |
@@ -463,4 +473,5 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 - 開発機の Android SDK（Platform 37 rev 2）の `platforms/android-37.0/data/api-versions.xml` と `sources/android-37.0`（確認日 2026-12-06。開発機のファイルで公開の URL はない）。結果は [requirements.md](../01-requirements/requirements.md) §11.10
 - 公式の文書（確認日 2026-12-06）: <https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start>、<https://developer.android.com/develop/background-work/services/fgs/timeout>、<https://developer.android.com/develop/ui/views/notifications/notification-permission>、<https://developer.android.com/build/releases/gradle-plugin>
 - iOS 版の基本設計 `docs/02-basic-design/architecture.md`（別リポジトリ `Minutes-Mobile`、main `30002494`。読み取り専用）
+- iOS 版の基本設計 `docs/02-basic-design/storage.md` §6 の保持の上限（BD-ARC-13。2026-12-07 に main で参照。読み取り専用）
 - Minutes `docs/design-local-phase1.md`・`docs/design-local-phase2.md`（別リポジトリ・読み取り専用）

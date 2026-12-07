@@ -24,7 +24,7 @@ description: docs/ の仕様書（FR・NFR・CON・INV・OQ・SEC・TST・COST�
 次の変更は、オーナーの答えを得るまで書かない。答えを得たら、オーナーの言葉で記録する。
 
 - 費用が発生するもの、GPL 系・EPL・独自のライセンス（UD-05）。
-- 新しい UD。
+- 新しい UD と、既存の UD の変更・廃止（変えた内容は、オーナーの承認を得てからオーナーの決定として記録する）。
 - applicationId とリリースの署名の鍵（CON-09）。
 - 要件の削除、MVP と P2 の入れ替え。
 - INTERNET 権限の追加（SEC-NET-01・04）。
@@ -77,10 +77,10 @@ grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*�
 - 各文書が 2,000 行未満。
 
 ```bash
-# 定義した ID の重複（脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書では BD-xxx-nn だけを数える。基本設計書の表の行の先頭の OQ・T などは参照で、定義ではないため。基本設計書がまだなくても動くよう find で列挙し、/dev/null を足して標準入力を待たないようにする）
-{ grep -ohE '^\| (FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|^\| (CON|INV|OQ|COST|UD|T)-[0-9]+|^\| D[0-9]+ ' docs/01-requirements/*.md docs/README.md; grep -ohE '^\| BD-[A-Z0-9]+-[0-9]+' /dev/null $(find docs/02-basic-design -name '*.md' 2>/dev/null); } | sort | uniq -d
-# 言語のないコードフェンス（3 個以上のバッククォートかチルダの開きのフェンスを判定する。引用（行頭の `>`）の印を外し、字下げの深さによらず判定するので、リストの項目の中（4 個以上の空白で字下げしたものを含む）と引用の中のフェンスも見る。字下げしたコードブロックは使わない規約（docs/README.md §2）のため、字下げは区別しない。引用の中で開いたフェンスは、同じ深さの引用の行で閉じるか、引用が終わった（印が足りない行が来た）ところで閉じたものとする。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白と CR（CRLF の改行）は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
-awk 'FNR == 1 { open = 0 } { line = $0; sub(/[ \t\r]+$/, "", line); depth = 0; while ((!open || depth < odepth) && match(line, /^[ \t]*>[ ]?/)) { line = substr(line, RLENGTH + 1); depth++ } if (open && depth < odepth) open = 0; sub(/^[ \t]+/, "", line); ch = substr(line, 1, 1); if (ch == "`") match(line, /^`+/); else if (ch == "~") match(line, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(line, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch; odepth = depth } else if (ch == och && len >= open && info == "") open = 0 }' docs/*.md docs/*/*.md
+# 定義した ID の重複（脅威の T-nn、データの分類の D1〜D5 も含める。基本設計書では BD-xxx-nn だけを数える。基本設計書の表の行の先頭の OQ・T などは参照で、定義ではないため。行の先頭の | の後の空白は 0 個以上を許し、数える前に | と空白を除いて書き方をそろえる。基本設計書がまだなくても動くよう find で列挙し、/dev/null を足して標準入力を待たないようにする）
+{ grep -ohE '^\|[[:blank:]]*((FR|NFR|SEC|TST)-[A-Z0-9]+-[0-9]+|(CON|INV|OQ|COST|UD|T)-[0-9]+|D[0-9]+[[:blank:]|])' docs/01-requirements/*.md docs/README.md; grep -ohE '^\|[[:blank:]]*BD-[A-Z0-9]+-[0-9]+' /dev/null $(find docs/02-basic-design -name '*.md' 2>/dev/null); } | sed -E 's/^\|[[:blank:]]*//; s/[[:blank:]|]+$//' | sort | uniq -d
+# 言語のないコードフェンス（3 個以上のバッククォートかチルダの開きのフェンスを判定する。引用（行頭の `>`）の印を外し、字下げの深さによらず判定するので、リストの項目の中（4 個以上の空白で字下げしたものを含む）と引用の中のフェンスも見る。字下げしたコードブロックは使わない規約（docs/README.md §2）のため、開きは字下げを区別しない。閉じは、引用の印を外した後の字下げ（タブは 4 桁ごとの位置まで進める）が開きのフェンスの字下げより 4 個以上深い行を内容として扱い、閉じと見なさない（最上位のブロックでは、4 個の空白で字下げしたフェンスは内容）。引用の中で開いたフェンスは、同じ深さの引用の行で閉じるか、引用が終わった（印が足りない行が来た）ところで閉じたものとする。バッククォートの開きの情報文字列にバッククォートがあればフェンスではない。閉じは開きと同じ文字で同じ数以上だけの行。末尾の空白と CR（CRLF の改行）は除いてから判定する。macOS の bash 3.2 は ** を展開しないので階層ごとに書く）
+awk 'function ind(s, i, c, n) { n = 0; for (i = 1; i <= length(s); i++) { c = substr(s, i, 1); if (c == " ") n++; else if (c == "\t") n += 4 - n % 4; else break } return n } FNR == 1 { open = 0 } { line = $0; sub(/[ \t\r]+$/, "", line); depth = 0; while ((!open || depth < odepth) && match(line, /^[ \t]*>[ ]?/)) { line = substr(line, RLENGTH + 1); depth++ } if (open && depth < odepth) open = 0; n = ind(line); sub(/^[ \t]+/, "", line); ch = substr(line, 1, 1); if (ch == "`") match(line, /^`+/); else if (ch == "~") match(line, /^~+/); else next; len = RLENGTH; if (len < 3) next; info = substr(line, len + 1); sub(/^[ \t]+/, "", info); if (!open) { if (ch == "`" && index(info, "`") > 0) next; if (info == "") print FILENAME ":" FNR; open = len; och = ch; odepth = depth; oind = n } else if (ch == och && len >= open && info == "" && n - oind <= 3) open = 0 }' docs/*.md docs/*/*.md
 # 行数（2,000 行以上の文書だけを表示する。何も出なければ合格。wc -l は末尾に改行のない最後の行を数えないため awk の NR で数える）
 for f in docs/*.md docs/*/*.md; do awk -v f="$f" 'END { if (NR >= 2000) print f ": " NR " 行（2,000 行未満にする）" }' "$f"; done
 ```

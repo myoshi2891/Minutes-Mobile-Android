@@ -34,8 +34,8 @@
 
 ## 2. 次のアクション
 
-- **次の 1 手**: 基本設計 recording.md に着手し、OQ-11（無音化の検出と空白区間の境界）・OQ-12（Bluetooth のマイク）・OQ-13（メーカーの省電力機能への対策）を決める。着手の前に、Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否を公式の文書で確かめる（requirements.md §11.9 の「一部確認」の行）。前提は architecture.md の BD-ARC-04・08・09・12・13 と §4（BD-ARC-13 の書き込み待ちの上限 20 件・表示の閾値 5 秒は初期値で、storage.md と実機の計測で見直す）。
-- **その後**: storage.md（OQ-02・08・09。UD-11 を反映）→ transcription.md（OQ-03・05）→ ui.md（OQ-04。UD-12 を反映）→ export.md（OQ-07）→ dev-environment.md の順に進める。
+- **次の 1 手**: 基本設計 recording.md に着手し、OQ-11（無音化の検出と空白区間の境界）・OQ-12（Bluetooth のマイク）・OQ-13（メーカーの省電力機能への対策）を決める。着手の前に、Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否を公式の文書で確かめる（requirements.md §11.9 の「一部確認」の行）。前提は architecture.md の BD-ARC-04・08・09・12〜14 と §4（BD-ARC-13 の書き込み待ちの上限 20 件・表示の閾値 5 秒は初期値で、storage.md と実機の計測で見直す）。
+- **その後**: storage.md（OQ-02・08・09。UD-11 を反映。BD-ARC-14 の未保存の記録の置き場所と形式も決める）→ transcription.md（OQ-03・05）→ ui.md（OQ-04。UD-12 を反映）→ export.md（OQ-07）→ dev-environment.md の順に進める。
 
 ## 3. 止まっていること・オーナーの判断待ち
 
@@ -51,6 +51,7 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-08 | レビューの指摘 6 件に対応（FR-SUM-05 の再生成を照合に通る最も新しい版で行い、通る版がなければ始めない（状態遷移図・TST-SEC-11 も）、TST-STT-10 の自動開始に FR-STT-06 のエンジンが使えないときの待ち、architecture.md に BD-ARC-14（未保存の記録を保存とは別の文脈で書き、書き込みが完了するまで FR-FIN-01 の⑤の表示を出す）と §4・§7・NT-15、update-specs スキルの ID の重複の検査で最初の列の太字・コードの印を除くことと、フェンスの検査でリストの印の後のフェンスと項目の終わりで閉じるフェンスを判定すること） |
 | 2026-12-07 | レビューの指摘 14 件に対応（architecture.md に BD-ARC-13（録音パイプラインは書き込みの完了を待たず、書き込み待ちと保持中の上限 20 件・FR-SAV-05 の表示の閾値 5 秒）を追加し、BD-ARC-08 の延期を録音の終了までに、§12.1・12.2・13.1・13.2 に満たす要件を追加、TST-STT-10 の自動開始に FR-STT-13 の延期の例外、依存の台帳に費用の列と COST-01・02 の出典の URL と GitHub Actions の無料の枠、docs/README.md で字下げしたコードブロックを禁止、update-specs スキルの UD の変更・廃止の確認と、ID の重複の検査の空白の許容と、フェンスの閉じの字下げの判定） |
 | 2026-12-06 | レビューの指摘 10 件に対応（TST-STT-05 の照合に通る版がないときの表示、TST-DEV-10 でロックだけを理由とする延期を不合格に、architecture.md の録音中の経過時間を単調時計で測ること（§6）と根拠のセグメント ID に版番号を含めること（§10）、依存の台帳に通信と保守の状況の列と AndroidX の版の出典の URL を追加、docs/README.md の BD の置き場所の例外、update-specs スキルの CRLF のフェンス・引用の終わりで閉じるフェンス・群の並びの検索） |
 | 2026-12-06 | レビューの指摘 11 件に対応（FR-STT-02 の終端の状態を始めた状態に合わせ、P2 の completed からの失敗区間の再試行を状態遷移図に追加、FR-INT-03・FR-SAV-04・TST-INT-04・TST-SAV-03 の背面の通知から停止理由を外す、FR-STT-05・SEC-INT-03・TST-STT-09・TST-SEC-11 の照合に通らない版の表示と会議の削除の例外、no_legacy_speech_recognizer と FR-STT-01 の `ACTION_RECOGNIZE_SPEECH` の扱い、TST-CI-05 の取得元とテレメトリの検査、TST-RCV-01 の `lossRecord` の時点、CLAUDE.md の実時間の待ちを単体・結合に限定、update-specs スキルのリスト・引用の中のフェンスと末尾に改行のない行の数え方） |

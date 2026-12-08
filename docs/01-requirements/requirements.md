@@ -159,7 +159,7 @@ stateDiagram-v2
     transcribed --> transcribing: 再文字起こし（新しい版を作る。以前の版は保持。FR-STT-05）
     completed --> transcribing: 再文字起こし・失敗区間の再試行（P2。AI 議事録は保持。エンジンが使えなければ completed のまま待つ。FR-STT-05・06、FR-TRV-02）
     transcribed --> summarizing: AI 要約（P2）
-    completed --> summarizing: AI 議事録の再生成（P2。最新の版の文字起こしを使う。FR-SUM-05）
+    completed --> summarizing: AI 議事録の再生成（P2。照合に通る最も新しい版の文字起こしを使う。通る版がなければ始めない。FR-SUM-05）
     summarizing --> completed: 要約保存（P2。再生成では新しい版を追加）
     summarizing --> transcribed: 初回の要約の失敗（文字起こしは保持）
     summarizing --> completed: 再生成の失敗（既存の AI 議事録を保持。再試行できる）
@@ -211,7 +211,7 @@ stateDiagram-v2
 | FR-SUM-02 | LLM のコンテキスト長を実行時に取得し、超える場合は分割して要約し、統合する（Map-Reduce） | P2 | P2 §12.3、iOS 版 FR-SUM-02 |
 | FR-SUM-03 | 出力は構造化したスキーマで検証する。各項目は根拠のセグメント ID（`sourceSegmentIds`）を持ち、実在しない ID を含む項目は除外して `rejected` に保持し、件数を警告する。除外した項目は利用者が確認して手動で採用できる | P2 | P1 §3.8、P2 §12.5、iOS 版 FR-SUM-03 |
 | FR-SUM-04 | 担当者と期限は、文字起こしに出てくる表現だけから採る。AI に人名を推定させない | P2 | P2 §12.5、Invariant 9、iOS 版 FR-SUM-04 |
-| FR-SUM-05 | AI 議事録は版で管理し、再生成は新しい版の追加とする。以前の版との差分を表示する。再生成はその時点で最新の版の確定文字起こしを使い、`completed` から `summarizing` へ遷移する。各版はもとにした文字起こしの版番号を記録する。失敗したら既存の版を残して `completed` に戻り、再試行できる | P2 | P2 §12.7、iOS 版 FR-SUM-05 |
+| FR-SUM-05 | AI 議事録は版で管理し、再生成は新しい版の追加とする。以前の版との差分を表示する。再生成は、その時点で SEC-INT-03 の照合に通る確定文字起こしの版のうち最も新しい版（表示中の版。FR-STT-05）を使い、`completed` から `summarizing` へ遷移する。それより新しい版が照合に通らなければ、その版番号と理由（ハッシュ不一致・記録なし）を併せて示す。照合に通る版がなければ再生成を始めず（`completed` のまま）、理由と、再文字起こしで回復できることを示す。各版はもとにした文字起こしの版番号を記録する（もとにした版が表示中の版より古ければ、そのことを表示する。FR-STT-05）。失敗したら既存の版を残して `completed` に戻り、再試行できる | P2 | P2 §12.7、iOS 版 FR-SUM-05 |
 | FR-SUM-06 | 使ったモデルと、既知の弱点の注記を常に表示する | P2 | P1 §3.8、P2 §12.6、iOS 版 FR-SUM-06 |
 | FR-SUM-07 | 端末内の LLM が使えない端末（Gemini Nano・AICore に非対応、ブートローダーのアンロックなど）では要約を無効にし、理由を表示する。文字起こしまでは影響を受けない | P2 | Invariant 2、iOS 版 FR-SUM-07 の読み替え、Web 確認（§11.6） |
 

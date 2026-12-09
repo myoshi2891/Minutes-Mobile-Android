@@ -131,7 +131,7 @@ UD-02・03・09・10 は 2026-12-02 の質問への回答、UD-11〜13 は 2026-
 | UD-06 | 2026-12-02 | テストとセキュリティは、初期の段階からシフトレフトで扱う（iOS 版 UD-06 を継承） | security-requirements.md・test-requirements.md |
 | UD-07 | 2026-12-02 | 基本設計は **MVP の 7 文書**（architecture・recording・storage・transcription・ui・export・dev-environment）を先に作る。P2 の summary-and-notes.md は MVP の実装の後に作る（iOS 版 UD-07 を継承） | `02-basic-design/` |
 | UD-08 | 2026-12-02 | 割り込み（OS による入力の停止・無音化）の後は、**同じ会議の続きとして自動で再開**し、中断の間は空白区間として記録する（iOS 版 UD-08 を継承。OQ-01 を解決） | FR-INT-01・02 |
-| UD-09 | 2026-12-02 | 文字起こしは **OS 標準の端末内の音声認識（`SpeechRecognizer` の端末内認識）を第一候補**とする。使えない端末向けの代替（whisper.cpp・sherpa-onnx などの OSS）は基本設計で比較して決める。ML Kit GenAI は既定では採用しない（alpha・独自のライセンス・Google への診断データの送信） | FR-STT-01・11、SEC-NET-06 |
+| UD-09 | 2026-12-02 | 文字起こしは **OS 標準の端末内の音声認識（`SpeechRecognizer` の端末内認識）を第一候補**とする。使えない端末向けの代替（whisper.cpp・sherpa-onnx などの OSS）は基本設計で比較して決める。ML Kit GenAI は既定では採用しない（alpha・独自のライセンス・Google への診断データの送信。alpha の状態は [01-requirements/requirements.md](01-requirements/requirements.md) §11.3 で確認した。確認日 2026-12-02、出典 <https://developers.google.com/ml-kit/genai/speech-recognition/android>） | FR-STT-01・11、SEC-NET-06 |
 | UD-10 | 2026-12-02 | iOS 版の文書体系と要件 ID の体系を継承し、**継承した要件は同じ ID を同じ意味で使う**。今回は**文書とルールだけ**を作り、Android Studio のプロジェクトは開発環境の基本設計・詳細設計の後（作業単位 1）に作る | 本リポジトリの全体 |
 | UD-11 | 2026-12-06 | 保存データの保護（OQ-10）は、**MVP は CE ストレージだけ**で守り、Android Keystore の鍵によるアプリ独自の暗号化はしない。P2 でアプリのロックと合わせて再評価する（Android 12〜14 の Keystore の不具合で鍵を失い、録音を読めなくなる危険を避ける。requirements.md §11.10.2） | SEC-DAT-02・08、T-01、TST-DEV-03・10。OQ-10 を解決 |
 | UD-12 | 2026-12-06 | サードパーティー製のキーボード（IME）への対策（OQ-14）は、**SEC-PLT-06 の①〜③**（IME の個人の学習の無効化・同梱でない IME の警告・残る危険の明記）とし、同梱でない IME での入力は拒まない | SEC-PLT-03・06、TST-SEC-10。OQ-14 を解決 |

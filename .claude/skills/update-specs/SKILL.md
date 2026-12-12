@@ -31,20 +31,21 @@ description: docs/ の仕様書（FR・NFR・CON・INV・OQ・SEC・TST・COST�
 
 ## 3. 影響を分析する
 
-`docs/`・`CLAUDE.md`・`README.md`・`PROGRESS.md`・`.claude/skills/` を、ID の 5 つの書き方と、古い値・機能の名前で検索する。
+`docs/`・`CLAUDE.md`・`README.md`・`PROGRESS.md`・`.claude/skills/` を、ID の 6 つの書き方と、古い値・機能の名前で検索する。
 
 1. 完全一致（例: `FR-REC-05`）。
 2. 群（例: `FR-REC 群`）。
 3. 範囲と並び（例: `FR-REC-01〜09`・`FR-REC-04・05`）。
 4. スラッシュ区切り（例: `FR-REC-04/05`）。
 5. 群の並び（接頭辞を先頭の群にだけ付けたもの。例: `FR-CNS・REC・EXP 群`）。
+6. 接頭辞の全体（例: `SEC 全般`。SEC-APP-01 など SEC のどの ID を変えるときも探す）。
 
 ```bash
-# 群の並びは、対象の群が先頭のもの（FR-REC・）と 2 番目以降のもの（・REC・ か ・REC 群）の 2 つの式で探す
-grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' -e 'FR-REC・' -e 'FR-[A-Z・]*・REC[・ ]' docs CLAUDE.md README.md PROGRESS.md .claude/skills
+# 群の並びは、対象の群が先頭のもの（FR-REC・）と 2 番目以降のもの（・REC・ か ・REC 群）の 2 つの式で探す。接頭辞の全体は、接頭辞（FR 全般）と群（FR-REC 全般）の 2 つの式で探す
+grep -rn -e 'FR-REC-05' -e 'FR-REC 群' -e 'FR-REC-[0-9]*〜' -e 'FR-REC-[0-9]*・' -e 'FR-REC-[0-9]*/' -e 'FR-REC・' -e 'FR-[A-Z・]*・REC[・ ]' -e 'FR 全般' -e 'FR-REC 全般' docs CLAUDE.md README.md PROGRESS.md .claude/skills
 ```
 
-範囲・並び・スラッシュ区切り・群の並びの書き方は、完全一致の結果と合わせて、目で展開して対象の ID や群が含まれるかを確かめる（群の並びの式は、`NFR-` の群など別の接頭辞の並びにも当たりうる）。
+範囲・並び・スラッシュ区切り・群の並びの書き方は、完全一致の結果と合わせて、目で展開して対象の ID や群が含まれるかを確かめる（群の並びの式は、`NFR-` の群など別の接頭辞の並びにも当たりうる。接頭辞の全体の式も、`FR 全般` が `NFR 全般` に当たりうる）。
 
 ## 4. 書く
 

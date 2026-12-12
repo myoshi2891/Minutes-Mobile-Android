@@ -63,7 +63,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（CON-04） |
 | kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補 |
-| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03） |
+| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06）。ui 1.13.1 は compileSdk 37.1 以上を求める（AAR の `aar-metadata.properties` の `minCompileSdk=37`・`minCompileMinorSdk=1`。material3 1.5.0 は 37 以上。2026-12-12 に確認） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03。Compose BOM 2026.12.00 の ui 1.13.1 は compileSdk 37.1 以上を求め、CON-01 と [CLAUDE.md](../../CLAUDE.md) §4 の compileSdk 37 と食い違う（開発機の SDK Platform も 37.0。[requirements.md](requirements.md) §11.10.1）。採用の前に基本設計で解消する） |
 | AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 未確認 | 未確認 | 未確認 | 候補 |
 
 ### 3.2 開発ツール（アプリに組み込まない）
@@ -147,6 +147,11 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
   - Compose UI Test（ui-test-junit4）: <https://dl.google.com/android/maven2/androidx/compose/ui/ui-test-junit4/maven-metadata.xml>
   - UI Automator: <https://dl.google.com/android/maven2/androidx/test/uiautomator/uiautomator/maven-metadata.xml>
   - Benchmark（benchmark-junit4・benchmark-macro-junit4）: <https://dl.google.com/android/maven2/androidx/benchmark/benchmark-junit4/maven-metadata.xml>、<https://dl.google.com/android/maven2/androidx/benchmark/benchmark-macro-junit4/maven-metadata.xml>
+
+次は 2026-12-12 に確認した（AAR の中の `META-INF/com/android/build/gradle/aar-metadata.properties`）。
+
+- Compose の ui 1.13.1 の compileSdk の下限: <https://dl.google.com/android/maven2/androidx/compose/ui/ui-android/1.13.1/ui-android-1.13.1.aar>
+- Material 3 1.5.0 の compileSdk の下限: <https://dl.google.com/android/maven2/androidx/compose/material3/material3-android/1.5.0/material3-android-1.5.0.aar>
 
 ## 4. 依存を追加するときの手順
 

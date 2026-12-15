@@ -101,7 +101,7 @@ AI 議事録（版管理。上書きしない）
 
 | ID | 要件 | フェーズ | 出典 |
 | --- | --- | --- | --- |
-| FR-REC-01 | マイクの音声を 16 kHz・16 bit PCM・モノラルに変換し、30 秒（480,000 サンプル）ごとに単独で再生できる WAV（Standalone WAV）の Chunk として保存する。停止時の末尾の Chunk は 30 秒未満でよい。割り込み（FR-INT-01）で入力が止まったら、それまでの音声を 30 秒未満の Chunk として保存し、再開後は新しい Chunk から 30 秒ごとに区切る。割り込みのない録音では、末尾以外の Chunk はちょうど 30 秒にする | MVP | P1 §14〜§16、iOS 版 FR-REC-01 |
+| FR-REC-01 | マイクの音声を 16 kHz・16 bit PCM・モノラルに変換し、30 秒（480,000 サンプル）ごとに単独で再生できる WAV（Standalone WAV）の Chunk として保存する。停止時の末尾の Chunk は 30 秒未満でよい。割り込み（FR-INT-01）で入力が止まったら、それまでの音声を 30 秒未満の Chunk として保存し、再開後は新しい Chunk から 30 秒ごとに区切る。入力の取りこぼし（録音中のリングバッファのあふれなど。§13 の欠落区間）でサンプル番号が進むときも、その位置までの音声を 30 秒未満の Chunk として閉じ、取りこぼしの後は新しい Chunk から 30 秒ごとに区切る（1 つの Chunk の中でサンプル番号を飛ばさない）。割り込みと取りこぼしのない録音では、末尾以外の Chunk はちょうど 30 秒にする | MVP | P1 §14〜§16、iOS 版 FR-REC-01（取りこぼしの区切りは新規（Android 固有。2026-12-15）） |
 | FR-REC-02 | 入力のネイティブなサンプルレート（44.1 kHz・48 kHz など。入力経路で変わりうる）から 16 kHz への変換は、折り返し雑音を抑える方式で行う（単純な間引きは禁止）。品質の基準は TST-AUD-02 | MVP | P1 §3.3、iOS 版 FR-REC-02 |
 | FR-REC-03 | 各 Chunk に、連番（`sequenceNo`。0 始まり・欠番なし）・開始と終了のオフセット（録音開始からのサンプル数）・サンプル数・バイト数・SHA-256・簡易 VAD スコアを記録する | MVP | P1 §7・§8・§3.2、iOS 版 FR-REC-03 |
 | FR-REC-04 | 時刻の正は「録音開始からの累積サンプル数」とする。壁時計（`System.currentTimeMillis()`・`Instant.now()` など）や、タイマー（`Handler`・`AlarmManager`・コルーチンの `delay` など）の発火時刻に依存しない。Chunk のオフセットと音声の時間軸は累積サンプル数だけで数え、割り込み（FR-INT-01）で入力が止まっている間は時間軸に含めない（進めない）。空白区間の開始と終了は、その時点の累積サンプル数（時間軸の上の位置）と、注入した単調時計（スリープ中も進むもの。`SystemClock.elapsedRealtime()`。§11.10）の値の組で記録し、空白区間の長さは単調時計の差で測る。録音中の経過時間の表示（FR-REC-06・NFR-UX-03）も同じ単調時計で測る | MVP | P1 §8、iOS 版 FR-REC-04 の読み替え |
@@ -117,12 +117,12 @@ AI 議事録（版管理。上書きしない）
 | --- | --- | --- | --- |
 | FR-INT-01 | OS が録音の入力を止めるか無音化したら（通話・アシスタント・優先される他アプリの録音・マイクのプライバシー設定など）、それを検出し、それまでの音声を Chunk として保存し、停止・無音化の開始と終了の時刻を空白区間として記録する。検出の方法と、無音化中に届く無音のサンプルの扱い（空白区間の境界の決め方）は基本設計で決める（OQ-11） | MVP | P1 §19 の読み替え、iOS 版 FR-INT-01 の読み替え |
 | FR-INT-02 | 割り込みが終わり OS が許せば、同じ会議の続きとして自動で録音を再開する（入力の作り直しを含む）。再開できなければ、通知と画面で録音が止まったことを明示する。**例外**: 通知の権限（FR-INT-07）がない場合は、①録音開始時に「通知が許可されていないため、背面で録音が止まっても知らせられない」と表示し（開始は妨げない）、②前面に戻ったときに画面で明示する。背面で即時に知らせられないことは残る危険とする。通知の権限がないとフォアグラウンドサービスの通知も通知欄に出ない（タスク マネージャーにだけ出る。§11.10）ことも同じ例外で扱う | MVP | UD-08、iOS 版 FR-INT-02 の読み替え |
-| FR-INT-03 | 入力経路が変わったら、OS が選んだ次の入力で録音を続け、変更を記録する（FR-REC-08）。どの入力も使えなくなったら、保存済みの音声を確定できる状態にしてから停止し、理由（`no_input`）を記録する。停止を知らせる（画面では停止と理由を示す。背面ではローカル通知で停止したことだけを知らせ、ロック画面に出るため理由は通知に含めない（SEC-PLT-07）。通知の権限がない場合は FR-INT-02 の例外と同じ）。Bluetooth 機器のマイクは既定では使われず通信用の経路の指定が要る見込み（要確認。§11.10 に一部の確認結果）のため、使うかは基本設計で決める（OQ-12） | MVP | P1 の `mic_ended` の読み替え、iOS 版 FR-INT-03 の読み替え |
+| FR-INT-03 | 入力経路が変わったら、OS が選んだ次の入力で録音を続け、変更を記録する（FR-REC-08）。どの入力も使えなくなったら、保存済みの音声を確定できる状態にしてから停止し、理由（`no_input`）を記録する。停止を知らせる（画面では停止と理由を示す。背面ではローカル通知で停止したことだけを知らせ、ロック画面に出るため理由は通知に含めない（SEC-PLT-07）。通知の権限がない場合は FR-INT-02 の例外と同じ）。Bluetooth 機器のマイクは、通信用の経路を指定しないと使われない（§11.10.2）。MVP では使わず、Bluetooth 機器の接続中も OS の既定の入力（内蔵マイクなど）で録音を続ける（OQ-12 の結論。基本設計 recording.md） | MVP | P1 の `mic_ended` の読み替え、iOS 版 FR-INT-03 の読み替え |
 | FR-INT-04 | 音声入力が使えなくなったとき（`AudioRecord.read()` が、オブジェクトが無効になり作り直しが要ることを示す `ERROR_DEAD_OBJECT` を返すなど。§11.10。どの事象で起きるかは実機で記録する）は、録音の処理を作り直して再開を試みる。失敗したら FR-INT-02 と同じく停止を明示する | MVP | iOS 版 FR-INT-04 の読み替え |
 | FR-INT-05 | 停止の理由（`manual`・`interruption_unresumed`・`no_input`・`disk_full`・`write_failed`・`terminated` など）と検出した時刻を記録する。`terminated` の内訳は FR-RCV-05 | MVP | Minutes README の `stopReason` の読み替え、iOS 版 FR-INT-05 |
 | FR-INT-06 | マイクの権限（RECORD_AUDIO）は録音開始の操作で確認する。①未決定なら、同意確認（FR-CNS-01）の後に OS の許可を求め、許可されたときだけ開始する。②拒否されていれば（再表示されない拒否を含む）、開始せずに「アプリ情報」画面への導線を示す | MVP | P1 の Browser DoD の読み替え、iOS 版 FR-INT-06 の読み替え |
 | FR-INT-07 | 通知の権限（POST_NOTIFICATIONS）を、録音開始の操作でマイクの権限の後に一度だけ求める。拒否されても録音は開始でき、FR-INT-02 の例外の表示を出す | MVP | 新規（Android 固有。FR-INT-02 から派生） |
-| FR-INT-08 | バッテリー最適化・メーカー独自の省電力機能で録音中のプロセスが止められうることを、初回説明（FR-CNS-03）と設定画面（FR-SET-05）で示し、OS の設定画面への導線を出す（除外を求めるかは OQ-13）。止められた場合は停止理由 `terminated` として扱い、次回起動時に復旧する（FR-RCV-01） | MVP | 新規（Android 固有。NFR-REL-04 から派生） |
+| FR-INT-08 | バッテリー最適化・メーカー独自の省電力機能で録音中のプロセスが止められうることを、初回説明（FR-CNS-03）と設定画面（FR-SET-05）で示し、OS の設定画面（バッテリー最適化の一覧・アプリ情報）への導線を出す。アプリから除外を直接は求めない（OQ-13 の結論。基本設計 recording.md）。止められた場合は停止理由 `terminated` として扱い、次回起動時に復旧する（FR-RCV-01） | MVP | 新規（Android 固有。NFR-REL-04 から派生） |
 
 ### 5.4 SAV（Chunk の保存）
 
@@ -341,11 +341,11 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | --- | --- | --- | --- | --- |
 | 音声の取得 | AudioWorklet + pcm-chunker | AVAudioEngine の入力 tap（ネイティブ形式）とロックなしのリングバッファ | `AudioRecord`（ネイティブのサンプルレート。専用のスレッドで読み出す）とリングバッファ。AAudio・Oboe も候補 | NFR-PRF-01 |
 | リサンプリング | 自作の FIR（Blackman 窓）と分数位相の補間 | AVAudioConverter。不合格なら自作の FIR | 自作の FIR（Minutes の移植）、または 16 kHz で入力を開いて OS の変換に任せる（TST-AUD-02 で検証） | 入力経路でサンプルレートが変わる |
-| 一時保存・恒久保存 | IndexedDB → 常駐サーバーと SQLite | アプリ内のファイルと OS 同梱の SQLite（薄い自作のラッパー） | 内部ストレージ（CE）のファイルとメタデータ（OS 同梱の SQLite と薄いラッパー、または Room。OQ-02） | 原本はファイルで、DB は作り直せる索引とする |
+| 一時保存・恒久保存 | IndexedDB → 常駐サーバーと SQLite | アプリ内のファイルと OS 同梱の SQLite（薄い自作のラッパー） | 内部ストレージ（CE）のファイルとメタデータ（OS 同梱の SQLite と薄いラッパー、または Room。OQ-02） | 原本はファイルで、DB は作り直せる索引とする。OQ-02 は OS 同梱の SQLite と薄い自作のラッパーに決めた（[storage.md](../02-basic-design/storage.md) の BD-STO-01） |
 | 録音の継続 | タブが非表示でも Worklet が動く | Background Modes の `audio` | マイク種別のフォアグラウンドサービス（前面から開始） | FR-REC-05。メーカーの省電力機能（OQ-13） |
 | 入力の中断 | `MediaStreamTrack` の `ended` | オーディオの割り込み・経路の変更・メディアサービスのリセット | 入力の停止・無音化の通知（`AudioManager.AudioRecordingCallback`）、経路の変更（`AudioDeviceCallback`）、`ERROR_DEAD_OBJECT` | 無音化では入力が止まらず無音が届く（OQ-11） |
 | ページ・画面の離脱 | `beforeunload`・`pagehide` | scenePhase。強制終了は検知できない前提 | Lifecycle（`ON_STOP`）。プロセスの終了は検知できない前提で、`ApplicationExitInfo` で事後に理由を取る | FR-RCV-05 |
-| 容量の逼迫 | IndexedDB のクォータで 3 段階 | 重要な用途向けの空き容量 | `StorageManager.getAllocatableBytes()`・`StatFs`（§11.10） | OQ-08 |
+| 容量の逼迫 | IndexedDB のクォータで 3 段階 | 重要な用途向けの空き容量 | `StorageManager.getAllocatableBytes()`・`StatFs`（§11.10） | OQ-08。開始の前は `getAllocatableBytes()`、録音中は `StatFs` に決めた（storage.md の BD-STO-06） |
 | 異常終了後の復旧 | IndexedDB を走査 | 起動時に会議のディレクトリとメタデータを照合 | 同じ（照合の関数を DB の作り直しと共用する） | FR-RCV 群 |
 | 文字起こし | faster-whisper（サーバー） | SpeechAnalyzer・SpeechTranscriber。代替は WhisperKit（P2） | `SpeechRecognizer` の端末内認識（ファイル入力）。代替は whisper.cpp・sherpa-onnx（P2 または繰り上げ） | 言語のモデルは認識サービスが取得する（SEC-NET-03） |
 | VAD | RMS の簡易判定と Silero | RMS の簡易判定 | RMS の簡易判定（録音時） | — |
@@ -388,7 +388,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 
 ## 11. 確認済みの技術情報
 
-確認日は、§11.1〜11.8 が 2026-12-02（§11.7・11.8 の訂正は 2026-12-06）、§11.10 が 2026-12-06。3 か月以上経ったら、設計の着手時に再確認する（[../README.md](../README.md) §4）。
+確認日は、§11.1〜11.8 が 2026-12-02（§11.7・11.8 の訂正は 2026-12-06）、§11.10 が 2026-12-06（行に別の確認日を書いたものを除く）。3 か月以上経ったら、設計の着手時に再確認する（[../README.md](../README.md) §4）。
 
 ### 11.1 Android 17
 
@@ -468,13 +468,13 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | `AudioRecord.read()` が `ERROR_DEAD_OBJECT` を返す条件と、作り直しの手順 | FR-INT-04 | 確認済み（リファレンスの範囲。どの事象で起きるかは実機で記録する） |
 | `ApplicationExitInfo`（API 30）で前回の終了理由を取れること | FR-RCV-05 | 確認済み |
 | `PowerManager.getCurrentThermalStatus()`（API 29）と `THERMAL_STATUS_SEVERE` の意味 | FR-STT-13 | 確認済み |
-| `StorageManager.getAllocatableBytes()`（API 26）と `StatFs` の使い分け | FR-SAV-04、OQ-08 | 確認済み（使い分けの結論は storage.md。OQ-08） |
+| `StorageManager.getAllocatableBytes()`（API 26）と `StatFs` の使い分け | FR-SAV-04、OQ-08 | 確認済み（使い分けは [storage.md](../02-basic-design/storage.md) の BD-STO-06。OQ-08 を解決） |
 | `ClipDescription.EXTRA_IS_SENSITIVE`（API 33） | SEC-PLT-01 | 確認済み |
 | `Activity.setRecentsScreenshotEnabled()`（API 33） | SEC-APP-01 | 確認済み |
 | `View.setAccessibilityDataSensitive()`（API 34） | SEC-PLT-08 | 確認済み（Compose での指定の方法は ui.md の着手時に確かめる） |
 | `EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING`（API 26） | SEC-PLT-06、OQ-14 | 確認済み |
 | `Window.setHideOverlayWindows()`（API 31）と `HIDE_OVERLAY_WINDOWS` 権限 | SEC-APP-05 | 確認済み（権限の保護レベルは ui.md の着手時に確かめる） |
-| `AudioManager.setCommunicationDevice()`（API 31）と、Bluetooth 機器のマイクの経路 | FR-INT-03、OQ-12 | 一部確認（API の意味だけ。Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否は recording.md の着手時に確かめる） |
+| `AudioManager.setCommunicationDevice()`（API 31）と、Bluetooth 機器のマイクの経路 | FR-INT-03、OQ-12 | 確認済み（API の意味は 2026-12-06、Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否は 2026-12-13。§11.10.2） |
 | AudioPlaybackCapture（API 29）が通話用途の音声を取得できないこと | §3.2 | 確認済み |
 | 認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを、認識の開始前に確かめる方法（`checkRecognitionSupport()` の結果がファイル入力への対応を示すか） | FR-STT-01・06 | 確認済み（示さない。確かめる方法は transcription.md で決める） |
 | フォアグラウンドサービスの `dataSync` の実行時間の上限と `mediaProcessing` の種別（Android 15）、WorkManager の長時間の実行 | NFR-PWR-03、OQ-03 | 確認済み |
@@ -509,7 +509,10 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | `ERROR_DEAD_OBJECT`（FR-INT-04） | API 24。`AudioRecord.read()` は、オブジェクトが無効になり作り直しが要るときにこれを返す。一部のデータを読めた呼び出しでは返さず、次の `read()` で返す。どの事象で起きるかはリファレンスに書かれていない | SDK（`AudioRecord.read()`） |
 | 前回の終了理由（FR-RCV-05） | `ActivityManager.getHistoricalProcessExitReasons()` と `ApplicationExitInfo` は API 30。システムはリングバッファに保持し、直近のものだけを新しい順に返す。理由は `REASON_LOW_MEMORY`・`REASON_CRASH`・`REASON_ANR`・`REASON_USER_REQUESTED`・`REASON_USER_STOPPED`・`REASON_EXCESSIVE_RESOURCE_USAGE`・`REASON_FREEZER` など 17 種（0〜16）。`REASON_LOW_MEMORY` を報告しない端末があり、`ActivityManager.isLowMemoryKillReportSupported()`（API 30）で確かめる | SDK（`ActivityManager`・`ApplicationExitInfo`） |
 | 温度の状態（FR-STT-13） | `PowerManager.getCurrentThermalStatus()` と `THERMAL_STATUS_SEVERE` は API 29。段階は NONE・LIGHT・MODERATE・SEVERE・CRITICAL・EMERGENCY・SHUTDOWN で、SEVERE は「操作感に大きく影響する強い制限」 | SDK（`PowerManager`） |
-| 空き容量（FR-SAV-04、OQ-08） | `StorageManager.getAllocatableBytes(UUID)` は API 26。システムが消せるキャッシュを含めるため、`File.getUsableSpace()` より大きい値を返しうる。事前の確認に向き、録音のように際限なく割り当てる場合は 30 秒に 1 回より多く呼ばない。`StatFs.getAvailableBytes()` は API 18 | SDK（`StorageManager`） |
+| 空き容量（FR-SAV-04、OQ-08） | `StorageManager.getAllocatableBytes(UUID)` は API 26。システムが消せるキャッシュを含めるため、`File.getUsableSpace()` より大きい値を返しうる。事前の確認に向き、録音のように際限なく割り当てる場合は 30 秒に 1 回より多く呼ばない。`StatFs.getAvailableBytes()` は API 18。`StorageManager.getUuidForPath()` は API 26。足りなければ、`StorageManager.ACTION_MANAGE_STORAGE`（API 25）に `EXTRA_UUID`・`EXTRA_REQUESTED_BYTES`（API 26）を付けて、利用者に空き容量を作ってもらう画面を開ける（2026-12-15 に確認） | SDK（`StorageManager`・`StatFs`） |
+| 保存ルートとバックアップ（SEC-DAT-01・03） | `Context.getNoBackupFilesDir()` は `getFilesDir()` と同じ内部の領域で、自動のバックアップ（リモートの保存先へのバックアップ）の対象から外れる。返すパスは、アプリが adopted storage へ移されると変わりうるので、相対パスだけを永続化する（Javadoc）。公式の文書は、`getNoBackupFilesDir()` の下のファイルを自動バックアップが常に除外し（include の規則でも含められない）、`<device-transfer>` の規則がない場合も no-backup と cache のディレクトリを除いて移行の対象にするとする。既定でバックアップの対象になるのは、SharedPreferences・`getFilesDir()`・`getDir()`・`getDatabasePath()`・`getExternalFilesDir()` のファイル。`dataExtractionRules` の `<exclude>` の `domain` は `root`・`file`・`database`・`sharedpref`・`external`・`device_root`・`device_file`・`device_database`・`device_sharedpref`。`ComponentInfo.directBootAware` は、利用者が資格情報を入れる前に動いてよいコンポーネントを示し、既定は偽（2026-12-15 に確認） | SDK（`Context`・`ComponentInfo`）、公式の文書（autobackup） |
+| ファイルの原子的な書き込み（FR-SAV-01） | `android.system.Os` の `open`・`fsync`・`fdatasync`・`ftruncate`・`rename`・`link` と、`OsConstants` の `EEXIST`・`ENOSPC`・`EDQUOT` は API 21（`O_DIRECTORY` は公開されていない）。`java.nio.file.Files` は API 26。`android.util.AtomicFile`（API 17）の `finishWrite()` は、同期の失敗をログに出すだけで呼び手に返さず、ディレクトリを同期しない。`startWrite()` は親のディレクトリがなければ作る（2026-12-15 に確認） | SDK（`Os`・`OsConstants`・`AtomicFile`） |
+| SQLite（OQ-02） | `SQLiteDatabase.openDatabase(File, OpenParams)` と `OpenParams.Builder` は API 27、`setJournalMode()`・`setSynchronousMode()` は API 28（定数 `JOURNAL_MODE_WAL`・`SYNC_MODE_FULL` は API 33）。どちらも、指定しなければメーカーが決めた既定の値になり、端末ごとに違う（Javadoc）。`setErrorHandler()` は API 27 で、既定の `DefaultDatabaseErrorHandler` は、壊れた DB のファイルを削除し、ログに DB のパスを出す。端末の SQLite の版は、API 34 が 3.39 か 3.42、API 35 が 3.44、API 36.1・37 が 3.50（公式の表。同じ API の中でも更新されうる）。`VACUUM INTO` は SQLite 3.27.0（2019-02-07）で追加され、出力は元の DB の一貫した写しで、出力のファイルは存在しないか空でなければならず、電源断で中断すると出力は不完全になりうる。`VACUUM` は接続に開いた取引があると失敗する（2026-12-15 に確認） | SDK（`SQLiteDatabase`・`DefaultDatabaseErrorHandler`）、公式の文書（android.database.sqlite、SQLite の VACUUM と 3.27.0 のリリースノート） |
 | 単調時計（FR-REC-04） | `SystemClock.elapsedRealtime()`・`elapsedRealtimeNanos()` は起動からの時間で、深いスリープの間も進む（`uptimeMillis()` は進まない） | SDK（`SystemClock`） |
 | 端末の起動の回数（SEC-DAT-06） | `Settings.Global.BOOT_COUNT` は API 24。端末が API 24 で動き始めてからの起動の回数（int）で、アプリから読める（`@Readable`）。2026-12-12 に確認 | SDK（`Settings.Global`） |
 | クリップボードの機微の印（SEC-PLT-01） | `ClipDescription.EXTRA_IS_SENSITIVE` は API 33。貼り付けるまで内容を隠すよう求める表示の手がかりにすぎず、クリップボードの挙動を変えず、保護も足さない | SDK（`ClipDescription`） |
@@ -517,11 +520,14 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | アクセシビリティの機微の指定（SEC-PLT-08） | `View.setAccessibilityDataSensitive()` は API 34。支援技術として宣言した（`isAccessibilityTool`）アクセシビリティサービスにだけ、そのビューとのやり取りを許す | SDK（`View`） |
 | IME の個人の学習（SEC-PLT-06） | `EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING` は API 26。入力の履歴や個人の言語モデルを更新しないよう IME に求める。保証ではなく、従わない IME がある | SDK（`EditorInfo`） |
 | 重ね表示（SEC-APP-05） | `Window.setHideOverlayWindows()` は API 31 で、`HIDE_OVERLAY_WINDOWS` 権限が要り、システムのもの以外の重ね表示を出させない。`View.setFilterTouchesWhenObscured()` は触れた位置が覆われているタッチだけを捨てる。`MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED`（API 29）は、触れた位置以外が覆われているときに立つ | SDK（`Window`・`View`・`MotionEvent`） |
-| 通信用の経路（FR-INT-03、OQ-12） | `AudioManager.setCommunicationDevice()` は API 31。通話などの通信の用途の機器を選ぶもので、指定できるのは出力の機器だけ（対応する入力は自動で選ばれる）。選択は、プロセスが生きている間か、解除・切断まで続く | SDK（`AudioManager`） |
+| 通信用の経路（FR-INT-03、OQ-12） | `AudioManager.setCommunicationDevice()` は API 31。通話などの通信の用途の機器を選ぶもので、指定できるのは出力の機器だけ（対応する入力は自動で選ばれる）。選択は、プロセスが生きている間か、解除・切断まで続く。複数のアプリが選んだ場合は、音声のモード（`MODE_IN_COMMUNICATION`。`MODE_IN_CALL` は電話のアプリだけ）を最後に選んだアプリが優先される。置き換えられた旧 API の `startBluetoothSco()` の Javadoc は、SCO の入力をモノラル・8 kHz とし、MODIFY_AUDIO_SETTINGS を求める。BLUETOOTH_CONNECT は「ペア済みの Bluetooth 機器と通信する」アプリに要るとされ、音声の経路の指定については記述がない（2026-12-13 に確認） | SDK（`AudioManager`）、公式の文書（bt-permissions） |
+| 同時の録音（FR-INT-01、OQ-11） | 通常のアプリ 2 つは同時に録音できない。privacy-sensitive の音源で録音するアプリが優先され、他方は前面にあっても無音を受け取る。アシスタントは、privacy-sensitive の録音が進行中なら録音できない。通話（音声のモードが `MODE_IN_CALL`・`MODE_IN_COMMUNICATION`）は常に音声を受け取る。無音化の検出は、`AudioRecord.registerAudioRecordingCallback()` を録音の開始の前に登録し、`AudioRecordingConfiguration.isClientSilenced()` で確かめる。無音化された録音が受け取る値（厳密な 0 か）と `read()` の挙動は書かれていない。`AudioRecord.Builder.setPrivacySensitive()` は API 30 で、音源が MIC・CAMCORDER・VOICE_RECOGNITION・VOICE_COMMUNICATION・UNPROCESSED・VOICE_PERFORMANCE のときだけ使え、既定で privacy-sensitive なのは VOICE_COMMUNICATION と CAMCORDER だけ（2026-12-13 に確認） | 公式の文書（sharing-audio-input）、SDK（`AudioRecord.Builder`） |
+| `AudioRecord` の形式と時刻（FR-REC-01・02・04） | `getSampleRate()` は、作成の後は変わらない。`AudioFormat.SAMPLE_RATE_UNSPECIFIED`（API 24）で作ると、経路に応じた既定の値になる。`getTimestamp(AudioTimestamp, int)`（API 24）は、取り込みの最も早い点のフレームの位置と時刻を返し、`AudioTimestamp.TIMEBASE_BOOTTIME` の時刻は `elapsedRealtimeNanos()` と同じ基準で、取れないときは `ERROR_INVALID_OPERATION` を返す。`READ_BLOCKING` の `read()` は要求した量を読むまで待つ。`stop()` が待ちの `read()` を戻すかは書かれていない。音源の `MediaRecorder.AudioSource.UNPROCESSED`（API 24）は、対応しなければ DEFAULT と同じに振る舞い、`VOICE_RECOGNITION` は音声認識向けに調整された音源（2026-12-13 に確認） | SDK（`AudioRecord`・`AudioTimestamp`・`MediaRecorder.AudioSource`） |
+| バッテリー最適化と背面の制限（FR-INT-08、OQ-13） | `PowerManager.isIgnoringBatteryOptimizations()`、`Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`（最適化の一覧の画面）、`Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`（直接の除外の要求。REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 権限が要る）は API 23。公式の文書は、Google Play のポリシーが、アプリの中核の機能が損なわれる場合を除き直接の除外の要求を禁じるとし、許容する例に録音のアプリはない。`ActivityManager.isBackgroundRestricted()`（API 28）は、利用者が背面の制限を有効にしたかを返し、真なら背面の処理は強く制限され、少なくともジョブとアラームは動かず、アプリの Activity が前面にないとフォアグラウンドサービスを開始できない（充電中も同じ）。実行中のフォアグラウンドサービスへの影響は書かれていない（2026-12-13 に確認） | 公式の文書（doze-standby）、SDK（`PowerManager`・`ActivityManager`） |
 | AudioPlaybackCapture（§3.2） | API 29。取得できるのは、用途が `USAGE_MEDIA`・`USAGE_GAME`・`USAGE_UNKNOWN` の再生音だけで、ほかの用途（通話の用途を含む）は取得できない。`MediaProjection` も要る | SDK（`AudioPlaybackCaptureConfiguration`） |
 | 認識の対応の確認（FR-STT-01・06） | `SpeechRecognizer.checkRecognitionSupport()` は API 33。結果の `RecognitionSupport` は、端末内の導入済み・対応・取得中の言語と、オンラインの言語の一覧だけを持ち、ファイルの音声入力への対応を示す値を持たない。`RecognizerIntent.EXTRA_AUDIO_SOURCE` のリファレンスは「この指定がないか、認識サービスがこの機能に対応しなければ、認識サービスはマイクを開く」とする。`SpeechRecognizer` のメソッドはメインスレッドから呼び、使うには RECORD_AUDIO の権限が要る | SDK（`SpeechRecognizer`・`RecognitionSupport`・`RecognizerIntent`） |
 | 時間の上限のあるフォアグラウンドサービス（NFR-PWR-03、OQ-03） | Android 15 以上を対象とするアプリでは、`dataSync` と `mediaProcessing`（API 35 で追加）は、背面で 24 時間に合計 6 時間まで動ける（種別ごとに数え、利用者がアプリを前面に出すと戻る）。上限で `Service.onTimeout(int, int)`（API 35）が呼ばれ、数秒のうちに止めないとクラッシュする。使い切った後の開始は `ForegroundServiceStartNotAllowedException` になる。`shortService` は約 3 分。`microphone` の種別に上限は書かれていない | SDK（`ServiceInfo`・`Service`）、公式の文書（fgs の timeout・service-types） |
-| 背面からのフォアグラウンドサービスの開始（FR-REC-05） | Android 12 以上を対象とするアプリは、例外を除き背面から開始できない。マイク・カメラ・位置の種別は、使用中だけの権限のため、背面では例外に当たっても作れず `SecurityException` になる。システムによるサービスの再起動（`START_STICKY`）が例外に当たるかは文書にない | 公式の文書（fgs の restrictions-bg-start） |
+| 背面からのフォアグラウンドサービスの開始（FR-REC-05） | Android 12 以上を対象とするアプリは、例外を除き背面から開始できない。マイク・カメラ・位置の種別は、使用中だけの権限のため、背面では例外に当たっても作れず `SecurityException` になる。システムによるサービスの再起動（`START_STICKY`）が例外に当たるかは文書にない。`startForegroundService()` で始めたサービスは、ANR の間隔と同程度の時間のうちに `startForeground()` を呼ばないと、システムがプロセスを落とす（`Context` の Javadoc。2026-12-13 に確認） | 公式の文書（fgs の restrictions-bg-start）、SDK（`Context`） |
 | WorkManager の長時間の実行（NFR-PWR-03、OQ-03） | API 34 以上を対象とするアプリは、長時間の Worker すべてにフォアグラウンドサービスの種別を指定する（WorkManager の `SystemForegroundService` にマニフェストで宣言する）。10 分を超えて動ける。Android 16 からは、フォアグラウンドサービスを使う長時間の Worker もジョブの割り当てを使い切りうる | 公式の文書（long-running） |
 | 通知の権限がないとき（FR-INT-02、NFR-UX-03） | フォアグラウンドサービスの開始に POST_NOTIFICATIONS は要らないが、通知は要る。権限が拒否されていると、フォアグラウンドサービスの通知は通知欄に出ず、タスク マネージャーにだけ出る。メディアセッションの通知は例外 | 公式の文書（notification-permission） |
 | マニフェストの機種の宣言（CON-03） | `<uses-feature>` は情報のためだけのもので、OS は導入の前に照合しない。`<compatible-screens>` は OS が読まない。`<supports-screens>` の `requiresSmallestWidthDp` も OS は見ない。いずれも Google Play などのストアでの絞り込みに使われる（ADB での導入についての直接の記述はない） | 公式の文書（uses-feature・compatible-screens・supports-screens の要素） |
@@ -533,27 +539,29 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 - フォアグラウンドサービス: <https://developer.android.com/develop/background-work/services/fgs/timeout>、<https://developer.android.com/develop/background-work/services/fgs/service-types>、<https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start>
 - WorkManager: <https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running>
 - 通知の権限: <https://developer.android.com/develop/ui/views/notifications/notification-permission>
+- 同時の録音・Bluetooth の権限・Doze とバッテリー最適化（2026-12-13 に確認）: <https://developer.android.com/media/platform/sharing-audio-input>、<https://developer.android.com/develop/connectivity/bluetooth/bt-permissions>、<https://developer.android.com/training/monitoring-device-state/doze-standby>
 - マニフェストの要素: <https://developer.android.com/guide/topics/manifest/uses-feature-element>、<https://developer.android.com/guide/topics/manifest/compatible-screens-element>、<https://developer.android.com/guide/topics/manifest/supports-screens-element>
 - Android Gradle Plugin: <https://developer.android.com/build/releases/gradle-plugin>、<https://dl.google.com/android/maven2/com/android/tools/build/gradle/maven-metadata.xml>
 - OWASP MASVS: <https://github.com/OWASP/masvs/releases>、<https://mas.owasp.org/MASVS/>
+- 保存（2026-12-15 に確認）: <https://developer.android.com/identity/data/autobackup>、<https://developer.android.com/reference/android/database/sqlite/package-summary>、<https://www.sqlite.org/lang_vacuum.html>、<https://www.sqlite.org/releaselog/3_27_0.html>
 
 ## 12. 未解決事項（OQ）
 
 | ID | 事項 | 決める場所 | 備考 | 状態 |
 | --- | --- | --- | --- | --- |
 | OQ-01 | 割り込みの後に自動で再開するか、会議を分けるか | 基本設計（録音） | iOS 版 OQ-01 と同じ論点 | 解決（UD-08。同じ会議の続きとして自動で再開する） |
-| OQ-02 | メタデータの保存方式（OS 同梱の SQLite と薄い自作のラッパーか、Room か） | 基本設計（保存） | iOS 版 OQ-02 と同じ論点。iOS 版は自作のラッパーを選んだ | 未解決 |
+| OQ-02 | メタデータの保存方式（OS 同梱の SQLite と薄い自作のラッパーか、Room か） | 基本設計（保存） | iOS 版 OQ-02 と同じ論点。iOS 版は自作のラッパーを選んだ | 解決（[storage.md](../02-basic-design/storage.md) の BD-STO-01。2026-12-15 にオーナーが選んだ。OS 同梱の SQLite（`android.database.sqlite`）を薄い自作のラッパーで使い、Room と androidx.sqlite のドライバは使わない） |
 | OQ-03 | 長い文字起こしのバックグラウンドでの実行方式（WorkManager の長時間の実行、フォアグラウンドサービスの種別 `dataSync`・`mediaProcessing`・`shortService` と実行時間の上限、Doze） | 基本設計（文字起こし） | NFR-PWR-03 | 未解決 |
 | OQ-04 | ロック画面とステータスバーでの録音の状態の表示（常駐通知の公開用の版、API 36.1 以上の Live Updates） | 基本設計（画面） | NFR-UX-03、SEC-PLT-07 | 未解決 |
 | OQ-05 | 利用者の端末で、OS 標準の端末内認識が日本語のファイル入力・単語の時刻・信頼度に対応するか。対応しなければ、代替エンジン（FR-STT-11）を MVP に繰り上げるか | 基本設計（文字起こし）と実機 | 試験に使う機種が決まってから確かめる | 未解決 |
 | OQ-06 | P2 の端末内 LLM（Gemini Nano と ML Kit GenAI か、OSS か）と、ML Kit のデータ送信の扱い | P2 の基本設計 | FR-SUM-01、SEC-NET-06 | 持ち越し（P2） |
 | OQ-07 | 書き出しの方式（共有シートとストレージ アクセス フレームワークの使い分け。共有の完了は確実には受け取れないため、一時ファイルの消し方も） | 基本設計（書き出し） | FR-EXP-01、SEC-DAT-06 | 未解決 |
-| OQ-08 | 空き容量の警告の閾値と、空き容量の取り方 | 基本設計（保存） | FR-SAV-04、NFR-CAP-01 | 未解決 |
-| OQ-09 | 書きかけの Chunk への逐次の追記で、強制終了のときの損失の上限を 30 秒より短くできるか | 基本設計（保存） | NFR-REL-04 | 未解決 |
+| OQ-08 | 空き容量の警告の閾値と、空き容量の取り方 | 基本設計（保存） | FR-SAV-04、NFR-CAP-01 | 解決（[storage.md](../02-basic-design/storage.md) の BD-STO-06 と §7。開始の前は `getAllocatableBytes()`、録音中は Chunk の完成ごとに `StatFs`。予備 200 MB、段階 1 は開始時 120 分未満・録音中 30 分未満、段階 2 は 10 分未満（初期値。TST-DEV-06 で見直す）） |
+| OQ-09 | 書きかけの Chunk への逐次の追記で、強制終了のときの損失の上限を 30 秒より短くできるか | 基本設計（保存） | NFR-REL-04 | 解決（[storage.md](../02-basic-design/storage.md) の BD-STO-03。約 1 秒ごとに書きかけのファイルへ追記し、目標は約 1 秒。要件の上限（30 秒）は TST-RCV-01・TST-DEV-05 で実測するまで変えない） |
 | OQ-10 | 保存データの保護の強さ（CE ストレージだけで足りるか。iOS の `complete` に当たる「ロック中は読めない」保護には、Keystore の鍵によるアプリ独自の暗号化が要る） | 基本設計（保存）。オーナー確認 | iOS 版 OQ-10 と同じ論点。SEC-DAT-02・08。Android 12〜14 の Keystore の不具合（§11.10.2） | 解決（UD-11。MVP は CE ストレージだけで守り、アプリ独自の暗号化はしない。P2 でアプリのロックと合わせて再評価する。SEC-DAT-08） |
-| OQ-11 | 入力の無音化の検出の方法と、無音化の間のサンプルの扱い（空白区間の境界） | 基本設計（録音） | FR-INT-01 | 未解決 |
-| OQ-12 | Bluetooth 機器のマイクを録音に使うか（通信用の経路の指定と、BLUETOOTH_CONNECT 権限の要否） | 基本設計（録音） | FR-INT-03 | 未解決 |
-| OQ-13 | メーカー独自の省電力機能への対策（バッテリー最適化からの除外を利用者に求めるか） | 基本設計（録音）と実機 | FR-INT-08、TST-DEV-13 | 未解決 |
+| OQ-11 | 入力の無音化の検出の方法と、無音化の間のサンプルの扱い（空白区間の境界） | 基本設計（録音） | FR-INT-01 | 解決（[recording.md](../02-basic-design/recording.md) の BD-REC-07。無音化の通知の後にちょうど 0 のフレームが一定の長さ以上続く連なりだけを捨てて空白区間とし、0 でないフレームは捨てない。厳密な 0 の前提と通知の遅れは実機で確かめる。TST-INT-08） |
+| OQ-12 | Bluetooth 機器のマイクを録音に使うか（通信用の経路の指定と、BLUETOOTH_CONNECT 権限の要否） | 基本設計（録音） | FR-INT-03 | 解決（[recording.md](../02-basic-design/recording.md) の BD-REC-10。2026-12-13 にオーナーが選んだ。MVP では使わず、BLUETOOTH_CONNECT・MODIFY_AUDIO_SETTINGS を宣言しない） |
+| OQ-13 | メーカー独自の省電力機能への対策（バッテリー最適化からの除外を利用者に求めるか） | 基本設計（録音）と実機 | FR-INT-08、TST-DEV-13 | 方針は解決（[recording.md](../02-basic-design/recording.md) の BD-REC-14。2026-12-13 にオーナーが選んだ。状態の表示と OS の設定画面への導線だけとし、直接の除外は求めない）。機種ごとの効果は実機で記録する（TST-DEV-13） |
 | OQ-14 | サードパーティー製のキーボード（IME）への対策。Android はアプリから IME を拒否できない | 基本設計（画面）。オーナー確認 | SEC-PLT-06 | 解決（UD-12。SEC-PLT-06 の①〜③で足りる。同梱でない IME での入力は拒まない） |
 | OQ-15 | 開発者認証の全世界への拡大（2027 年）の後も、ADB で自分の端末へ導入する方法が使えるか | 基本設計の着手時と、2027 年の拡大の前に再確認 | CON-02。2026-12-06 に再確認し、ADB の記述は残っていた（§11.7） | 未解決 |
 

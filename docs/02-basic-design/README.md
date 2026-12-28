@@ -50,7 +50,7 @@
 | OQ-09 | 解決（BD-STO-03）。約 1 秒ごとに書きかけのファイルへ追記し、損失の目標は約 1 秒。要件の上限（30 秒）は実測まで変えない | [storage.md](storage.md) | TST-DEV-05・TST-RCV-01（損失の実測） |
 | OQ-10 | 解決（UD-11）。MVP は CE ストレージだけで守り、アプリ独自の暗号化はしない。P2 で再評価する | [storage.md](storage.md) の BD-STO-04 と §8 で設計した | TST-DEV-03・10 |
 | OQ-11 | 解決（BD-REC-07）。無音化の通知を開始の前に登録して受け、通知の後の無音化の期間を、OS が厳密な 0 を渡すかによらず必ず空白区間として記録する。期間の中のちょうど 0 のフレームが一定の長さ以上続く連なりだけを捨ててサンプルのない空白区間とし、ほかのフレームは捨てずに Chunk に入れてサンプルのある空白区間とする（受け取った 0 でないフレームは捨てない） | [recording.md](recording.md) | TST-INT-08（厳密な 0 の前提と通知の遅れ） |
-| OQ-12 | 解決（BD-REC-10。2026-12-13 にオーナーが選んだ）。MVP では Bluetooth のマイクを使わない。Bluetooth 機器の入力がある間は Bluetooth でない入力（内蔵マイクなど）を `setPreferredDevice()` で指定し、指定の後も経路が Bluetooth の間は、その間の音声を Chunk に入れずに空白区間にする | [recording.md](recording.md) | TST-DEV-04 |
+| OQ-12 | 解決（BD-REC-10。2026-12-13 にオーナーが選んだ）。MVP では Bluetooth のマイクを使わない。Bluetooth 機器の入力がある間は Bluetooth でない入力（内蔵マイクなど）を `setPreferredDevice()` で指定し、指定の後も経路が Bluetooth の間は、それを検出した後の音声を Chunk に入れずに空白区間にする（検出の前後の短い間は残りうる。FR-INT-03） | [recording.md](recording.md) | TST-DEV-04 |
 | OQ-13 | 方針は解決（BD-REC-14。2026-12-13 にオーナーが選んだ）。状態の表示と OS の設定画面への導線だけとし、直接の除外は求めない。機種ごとの効果は実機で記録する | [recording.md](recording.md) と実機 | TST-DEV-13 |
 | OQ-14 | 解決（UD-12）。IME の個人の学習の無効化・同梱でない IME の警告・残る危険の明記とし、入力は拒まない | `ui.md` で設計する | TST-SEC-10 |
 | OQ-15 | 未解決（見張り。2026-12-06 に再確認し、ADB の記述は残っていた） | 2027 年の拡大の前に再確認 | — |

@@ -21,7 +21,7 @@
 | COST-03 | クラウドの端末での試験（Firebase Test Lab など） | 無料の枠を超えると課金 | 実機の試験を外部の端末で行うとき | 使用しない（要確認。会議のデータに当たる試験データを外へ出さない） |
 | COST-04 | 有償の SDK・有償版（商用の音声認識の SDK など） | 製品による | — | 使用しない |
 | COST-05 | 利用の条件が付いたモデルの重み（商用の制限・申請制・独自の利用規約） | 製品による | 代替エンジン（FR-STT-11）や端末内 LLM（FR-SUM-01）のモデルを選ぶとき | 要確認（採用の前に個別に確かめる） |
-| COST-06 | 実機の試験に使う追加の端末・周辺機器（端末内 LLM に対応した機種・Bluetooth のマイクなど） | 機器による | OQ-05・06・12・13 の確認と TST-DEV 群の試験 | 要確認 |
+| COST-06 | 実機の試験に使う追加の端末・周辺機器（端末内 LLM に対応した機種・Bluetooth のヘッドセット（接続と切断の試験。TST-DEV-04）など） | 機器による | OQ-05・06・13 の確認と TST-DEV 群の試験 | 要確認 |
 | COST-07 | Gradle の有償のサービス（Develocity・ビルドスキャン。ビルドの情報の外部への送信も伴う） | 製品による | — | 使用しない（SEC-SUP-07）。Android で追加 |
 
 ## 2. OS 標準の API（追加の依存なし）
@@ -30,15 +30,16 @@ Android のフレームワークと Java の標準 API は、アプリに追加�
 
 | API | 用途 | フェーズ | 注意点 |
 | --- | --- | --- | --- |
-| `AudioRecord`・`AudioManager`・`AudioDeviceCallback` | 録音・入力経路・無音化の検出 | MVP | 無音化の検出の API は確認した（[requirements.md](requirements.md) §11.10）。検出の方式は OQ-11 |
+| `AudioRecord`・`AudioManager`・`AudioDeviceCallback` | 録音・入力経路・無音化の検出 | MVP | 無音化の検出の API は確認した（[requirements.md](requirements.md) §11.10）。検出の方式は [recording.md](../02-basic-design/recording.md) の BD-REC-07（OQ-11 の結論） |
 | `android.speech.SpeechRecognizer` | 端末内の音声認識 | MVP | 認識モデルは認識サービスが取得する（SEC-NET-03）。端末内で完結しない認識は使わない（SEC-NET-01） |
 | `java.security.MessageDigest` | SHA-256 | MVP | — |
-| `android.database.sqlite` | OS 同梱の SQLite | MVP | 薄い自作のラッパーか Room かは OQ-02 |
+| `android.database.sqlite` | OS 同梱の SQLite | MVP | 薄い自作のラッパーで使う（OQ-02 の結論。[storage.md](../02-basic-design/storage.md) の BD-STO-01）。ジャーナルと同期の強さと、壊れた DB の扱いを開くときに指定する（BD-STO-12） |
 | `java.util.zip` | ZIP と CRC-32 | MVP | 書き出し（FR-EXP-01） |
-| `org.json` | フレームワーク同梱の JSON | MVP | 依存を足さずに `meeting.json` を読み書きできる候補 |
+| `org.json` | フレームワーク同梱の JSON | MVP | 依存を足さずに `meeting.json`・ハッシュの記録・未保存の記録を読み書きできる候補（採否は storage.md の詳細設計） |
 | `Service`・`NotificationManager` | フォアグラウンドサービス・常駐通知・Live Updates | MVP | OQ-04 |
-| `PowerManager` | 温度の状態・省電力モード | MVP | FR-STT-13 |
-| `StorageManager`・`StatFs` | 空き容量 | MVP | OQ-08 |
+| `PowerManager`・`ActivityManager.isBackgroundRestricted()` | 温度の状態・省電力モード・バッテリー最適化と背面の制限の状態 | MVP | FR-STT-13、FR-INT-08（[recording.md](../02-basic-design/recording.md) の BD-REC-14） |
+| `StorageManager`・`StatFs` | 空き容量 | MVP | 開始の前は `getAllocatableBytes()`、録音中は `StatFs`（OQ-08 の結論。storage.md の BD-STO-06） |
+| `android.system.Os`・`OsConstants` | ファイルの同期・rename・リンクと、失敗の errno | MVP | 小さなファイルと Chunk の原子的な書き込み（storage.md の BD-STO-09）。ファイルの port の実装の中だけで使う |
 | `ClipboardManager` | コピー | MVP | コピーの型の中だけで使う（SEC-PLT-01） |
 | `android.app.ApplicationExitInfo` | 前回のプロセスの終了理由 | MVP | FR-RCV-05 |
 | `JobScheduler` | バックグラウンドの処理（WorkManager を使わない場合） | MVP | OQ-03 |
@@ -63,7 +64,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（CON-04） |
 | kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補 |
-| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06）。ui 1.13.1 は compileSdk 37.1 以上を求める（AAR の `aar-metadata.properties` の `minCompileSdk=37`・`minCompileMinorSdk=1`。material3 1.5.0 は 37 以上。2026-12-12 に確認） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03。Compose BOM 2026.12.00 の ui 1.13.1 は compileSdk 37.1 以上を求め、CON-01 と [CLAUDE.md](../../CLAUDE.md) §4 の compileSdk 37 と食い違う（開発機の SDK Platform も 37.0。[requirements.md](requirements.md) §11.10.1）。採用の前に基本設計で解消する） |
+| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06。Room は採用しない。§3.5）。ui 1.13.1 は compileSdk 37.1 以上を求める（AAR の `aar-metadata.properties` の `minCompileSdk=37`・`minCompileMinorSdk=1`。material3 1.5.0 は 37 以上。2026-12-12 に確認） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03。Compose BOM 2026.12.00 の ui 1.13.1 は compileSdk 37.1 以上を求め、CON-01 と [CLAUDE.md](../../CLAUDE.md) §4 の compileSdk 37 と食い違う（開発機の SDK Platform も 37.0。[requirements.md](requirements.md) §11.10.1）。採用の前に基本設計で解消する） |
 | AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 未確認 | 未確認 | 未確認 | 候補 |
 
 ### 3.2 開発ツール（アプリに組み込まない）
@@ -108,6 +109,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | クラウドの音声認識・LLM の API（Gemini API・Firebase AI Logic・Vertex AI など） | 会議のデータを端末の外へ送る（SEC-NET-01・02） |
 | Gradle のビルドスキャン・Develocity | 費用とビルドの情報の外部への送信（COST-07、SEC-SUP-07） |
 | 通信のライブラリ（OkHttp・Ktor の client・Retrofit） | INTERNET 権限を持たない（SEC-NET-01） |
+| AndroidX Room・androidx.sqlite のドライバ | OQ-02 で、OS 同梱の SQLite を薄い自作のラッパーで使うことにした（2026-12-15 にオーナーが選んだ。[storage.md](../02-basic-design/storage.md) の BD-STO-01）。Room はコードの生成（KSP）と依存の追加が要る |
 
 ### 3.6 版の出典
 

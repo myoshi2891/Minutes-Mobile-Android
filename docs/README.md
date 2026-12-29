@@ -10,7 +10,7 @@ MinutesMobile Android 版（Android スマートフォン向け・端末内完�
 | 要件定義 | [01-requirements/security-requirements.md](01-requirements/security-requirements.md) | 初版（2026-12-02） | データの分類・脅威・セキュリティとプライバシーの要件（SEC）・静的解析で禁止するもの・OWASP MASVS v2 対応表 |
 | 要件定義 | [01-requirements/test-requirements.md](01-requirements/test-requirements.md) | 初版（2026-12-02） | テストの方針・必須の試験シナリオ（TST）・CI のゲート・エミュレータの限界・完了の定義 |
 | 要件定義 | [01-requirements/dependencies-and-costs.md](01-requirements/dependencies-and-costs.md) | 初版（2026-12-02） | 費用が発生しうる項目（COST）・OS 標準の API・依存とライセンスの台帳・依存を追加する手順 |
-| 基本設計 | [02-basic-design/README.md](02-basic-design/README.md) | 着手（architecture.md 初版、2026-12-06。ほかの 6 文書は未着手） | MVP の 7 文書（architecture・recording・storage・transcription・ui・export・dev-environment。UD-07）と、OQ の解決の状況 |
+| 基本設計 | [02-basic-design/README.md](02-basic-design/README.md) | 着手（architecture.md 初版 2026-12-06、recording.md 初版 2026-12-13、storage.md 初版 2026-12-15。ほかの 4 文書は未着手） | MVP の 7 文書（architecture・recording・storage・transcription・ui・export・dev-environment。UD-07）と、OQ の解決の状況 |
 | 詳細設計 | `03-detailed-design/` | 未着手 | 基本設計の後に作る |
 | 試験記録 | `04-test-records/` | 未着手 | 実機の試験の記録（様式は test-requirements.md §3.8） |
 
@@ -139,5 +139,5 @@ UD-02・03・09・10 は 2026-12-02 の質問への回答、UD-11〜13 は 2026-
 
 継承しない iOS 版の UD:
 
-- iOS 版 UD-09（SQLite を直接使う）: 技術の決定なので、Android では OQ-02 で改めて決める。
+- iOS 版 UD-09（SQLite を直接使う）: 技術の決定なので、Android では OQ-02 で改めて決める（2026-12-15 に、OS 同梱の SQLite を薄い自作のラッパーで使うことにした。[02-basic-design/storage.md](02-basic-design/storage.md) の BD-STO-01）。
 - iOS 版 UD-10（詳細設計を実装より先にすべて作る）: 工程の決定なので、基本設計の後に改めて決める。

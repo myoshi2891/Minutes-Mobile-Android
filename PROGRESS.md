@@ -19,7 +19,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | 要件定義の 4 文書と、規則（CLAUDE.md・索引・スキル）の初版 | 文書 | `docs/01-requirements/`・[CLAUDE.md](CLAUDE.md) | 完了（2026-12-02） |
 | 2 | 開発環境の準備（Android Studio と Android SDK の導入、版の確認） | 環境（オーナー） | CON-08 | 完了（2026-12-06 に確認。版は [requirements.md](docs/01-requirements/requirements.md) §11.10.1） |
-| 3 | 基本設計 MVP の 7 文書（architecture → recording → storage → transcription → ui → export → dev-environment） | 文書 | [docs/02-basic-design/README.md](docs/02-basic-design/README.md) | 進行中（architecture.md・recording.md・storage.md 初版。次は transcription.md） |
+| 3 | 基本設計 MVP の 7 文書（architecture → recording → storage → transcription → ui → export → dev-environment） | 文書 | [docs/02-basic-design/README.md](docs/02-basic-design/README.md) | 進行中（architecture.md・recording.md・storage.md・transcription.md 初版。次は ui.md） |
 | 4 | 詳細設計（dev-environment を先頭に） | 文書 | `docs/03-detailed-design/` | 未着手 |
 | 5 | 作業単位 1: 検査の基盤（Gradle のプロジェクト・静的解析の規則と違反例・正常例・フック・`scripts/check.sh`・`scripts/verify-docs.py`・tdd-implement スキル） | 実装 | BD-DEV | 未着手 |
 | 6 | 作業単位 2: 共通の土台（注入する型・手動の時計・一時ディレクトリ） | 実装 | TST-GEN 群 | 未着手 |
@@ -34,8 +34,9 @@
 
 ## 2. 次のアクション
 
-- **次の 1 手**: 基本設計 transcription.md に着手し、OQ-03（長い文字起こしの背面の実行）・OQ-05（OS 標準の端末内認識の日本語のファイル入力への対応。機種が決まるまでは方式と確かめ方まで）を決める。storage.md から送られた事項（`stt/`・`transcript/` の配置と版のハッシュの記録（SEC-INT-03）、`processing_jobs` の表とジョブの状態（DB が唯一の記録。INV-04）、DB を作り直したときの `transcribing` の会議の作り直しの保留、文字起こしの対象を登録済みの Chunk に限りハッシュ不一致・部分的に復元した Chunk を外すこと、取りこぼしで閉じた Chunk の後の Overlap の `discontinuous`（storage.md BD-STO-17）、削除の墓標によるジョブの取り消しと遅れた結果の拒否（storage.md §10）、境界にサンプルのある空白区間がかかるときも Overlap をせず理由を `gap` とすること（architecture.md §6、TST-STT-08）。無音化の期間の始まりで Chunk が閉じるので、その境界は `gap` になる）も決める。前提は architecture.md の BD-ARC-08・12 と §4、storage.md の BD-STO-02・07・08 と §9。
-- **その後**: ui.md（OQ-04。UD-12 を反映。recording.md の BD-REC-03 の他アプリがマイクを使えないことの説明、BD-REC-13 の常駐通知と停止の通知の文言（作り直し待ちで常駐通知を停止の状態にするときの文言と気づかせ方を含む）、BD-REC-14 の省電力の状態の表示と導線、storage.md の空き容量の警告と OS の空き容量の管理の画面への導線（BD-STO-06）、FR-FIN-01 の⑤の表示が短い間だけ出て消えるときの抑え方（§5）、確定待ちの理由（部分的な復元と、保存の完了の知らせが届かないときの保存が終わっていない Chunk・保存の完了を待っている状態（storage.md §6.2）を含む）と読めない会議の表示、サンプルのない・ある空白区間と `bluetooth_input`（Bluetooth の入力で録音していない間。recording.md BD-REC-10）の表示（FR-TRV-03。経路の切り替わりの前後の短い間は Bluetooth のマイクの音声が残りうること（FR-INT-03 の残る制約）の説明を含む。サンプルのある空白区間のうち欠落区間と重なる範囲は、欠落区間とだけ示す（architecture.md §6））、使用量の表示（§11）、録音中の会議の削除の扱い（§10）、FR-SAV-05 の件数を枠ではなく実際の Chunk の数で示すこと（BD-ARC-13）も）→ export.md（OQ-07。書き出し用の一時ファイルの保持期間の値と削除の契機、経過の下限と観測の値の置き場所を、architecture.md §6 の単調時計と起動の回数による判定に沿って決める。storage.md の `tmp/export/` の配置、緊急の書き出しが保持中のバイト列を手放さない扱い（§7）、連結した書き出しで欠落区間を無音で補うことも）→ dev-environment.md（Compose の ui 1.13.1 が求める compileSdk 37.1 と CON-01 の compileSdk 37 の食い違いを、採用の前に解消する。compileSdk を変えるなら UD-03 の変更としてオーナーに確認する。dependencies-and-costs.md §3.1。recording.md の NS-R-05 などの静的解析の規則の候補の採否、storage.md §8 の `dataExtractionRules` の全領域の除外と、§15 の静的解析の規則の候補（ファイルの port の外での `android.system.Os`、`SQLiteOpenHelper`・`DefaultDatabaseErrorHandler`・`getDatabasePath()`）の採否も）の順に進める。
+- **次の 1 手**: 基本設計 ui.md に着手し、OQ-04（ロック画面とステータスバーでの録音の状態の表示）を決める。引き受ける事項は次のとおり（UD-12 を反映。recording.md の BD-REC-03 の他アプリがマイクを使えないことの説明、BD-REC-13 の常駐通知と停止の通知の文言（作り直し待ちで常駐通知を停止の状態にするときの文言と気づかせ方を含む）、BD-REC-14 の省電力の状態の表示と導線、storage.md の空き容量の警告と OS の空き容量の管理の画面への導線（BD-STO-06）、FR-FIN-01 の⑤の表示が短い間だけ出て消えるときの抑え方（§5）、確定待ちの理由（部分的な復元と、保存の完了の知らせが届かないときの保存が終わっていない Chunk・保存の完了を待っている状態（storage.md §6.2）を含む）と読めない会議の表示、サンプルのない・ある空白区間と `bluetooth_input`（Bluetooth の入力で録音していない間。recording.md BD-REC-10）の表示（FR-TRV-03。経路の切り替わりの前後の短い間は Bluetooth のマイクの音声が残りうること（FR-INT-03 の残る制約）の説明を含む。サンプルのある空白区間のうち欠落区間と重なる範囲は、欠落区間とだけ示す（architecture.md §6））、使用量の表示（§11）、録音中の会議の削除の扱い（§10）、FR-SAV-05 の件数を枠ではなく実際の Chunk の数で示すこと（BD-ARC-13）も）。
+  - transcription.md から送られた事項: 認識が使えない理由と利用者ができること（§3.2）、モデルの取得とファイル入力の確認の前の説明（§3.3・§3.4。SEC-PRV-02 の例外の条件（UD-15）なので省かない）、待機の理由・作り直しの保留・再開と上書きの操作（§4.4・§8）、前面を離れると止まりうることの示し方と、文字起こしの間に画面を点けたままにする操作を置くか、通知の文言（§9）、区間の見分け方（§10）、失敗区間の選択と再試行（§7）、使えない版の番号と理由（§6.4）、重複の判定とエンジンの情報の表示（§3.1・§6.2）、認識の間に OS のマイクの表示が出るときの説明（§11 の P-7）。
+- **その後**: export.md（OQ-07。書き出し用の一時ファイルの保持期間の値と削除の契機、経過の下限と観測の値の置き場所を、architecture.md §6 の単調時計と起動の回数による判定に沿って決める。storage.md の `tmp/export/` の配置、緊急の書き出しが保持中のバイト列を手放さない扱い（§7）、連結した書き出しで欠落区間を無音で補うこと、版の照合と区間の列を文字起こしの画面と共有すること（transcription.md §6.4・§10）も）→ dev-environment.md（Compose の ui 1.13.1 が求める compileSdk 37.1 と CON-01 の compileSdk 37 の食い違いを、採用の前に解消する。compileSdk を変えるなら UD-03 の変更としてオーナーに確認する。dependencies-and-costs.md §3.1。recording.md の NS-R-05 などの静的解析の規則の候補の採否、storage.md §8 の `dataExtractionRules` の全領域の除外と、§15 の静的解析の規則の候補（ファイルの port の外での `android.system.Os`、`SQLiteOpenHelper`・`DefaultDatabaseErrorHandler`・`getDatabasePath()`）の採否、文字起こしの権限 2 つと `<queries>` をマニフェストの許可リストに入れること（transcription.md §9・NS-T-06）も）の順に進める。
 
 ## 3. 止まっていること・オーナーの判断待ち
 
@@ -43,7 +44,7 @@
 | --- | --- | --- | --- |
 | applicationId が未決定 | 実際の会議の録音 | 設計 | CON-09 |
 | リリースの署名の鍵の作成と保管 | 実データを入れるビルドの導入 | 設計・作業単位 1 | CON-09、SEC-KEY-02 |
-| 実機の試験に使う機種 | OQ-05 の判断、OQ-13 の機種ごとの効果の記録、TST-DEV 群の試験 | 設計 | OQ-05・13、COST-06 |
+| 実機の試験に使う機種 | OQ-05 の判定（文字起こしの詳細設計の前に試作で確かめる。transcription.md §11）、OQ-13 の機種ごとの効果の記録、TST-DEV 群の試験 | 基本設計と、文字起こしを除く詳細設計 | OQ-05・13、COST-06 |
 
 ## 4. 記録
 
@@ -51,6 +52,7 @@
 
 | 日付 | 内容 |
 | --- | --- |
+| 2026-12-30 | 基本設計 transcription.md の初版を作成。オーナーの回答により、OQ-03 を解決（時間の上限のあるフォアグラウンドサービスと、前面での再開）、UD-14（OS 標準の認識が使えなければ代替エンジンを MVP に繰り上げる）と UD-15（ファイル入力の確認のときのマイクの例外）を追加し、OQ-05 は確かめ方と進め方を決めた（判定は機種が決まってから）。このリポジトリは、Flutter 版とは別に Kotlin で進めることを確かめた。合わせて、WorkManager と `JobScheduler` を不採用とし、代替エンジンのモデルのライセンスを確認し、FR-STT-01・03・09・11、NFR-PWR-03、SEC-PRV-02・03、TST-STT-08、TST-DEV-10 を改め、TST-STT-11 と、storage.md の `transcription_runs` の表を足した |
 | 2026-12-30 | レビューの指摘 1 件に対応（TST-DEV-01 の⑥で、1 つの空白区間のまとまりが割り込み・作り直しの隣り合う区間にまたがるとき、最後の空白区間についての長さではなく、区間の間ごとに、前の区間の終わりの解除の通知についての計測値と比べる。まとまりの終わりの境界を広げる長さも、最後の解除の通知のものに限る。そのため recording.md §10 の 2 つの計測値の記録の単位を、空白区間ごとから解除の通知ごとに改める） |
 | 2026-12-30 | レビューの指摘 2 件に対応（①storage.md §5 の記録の待ちの表のキーを、連番から（会議の ID、連番）の組に改め、停止した会議の再試行が続く間に次の会議を録音しても、同じ連番の行を取り違えないようにする（会議の削除で除くのはその会議の行だけ。BD-ARC-14・NT-S-04 も）。②storage.md §6.2 の図と本文で、確定待ちの再試行を保存の完了の知らせの前後で分け、知らせの前は写しで評価し直すだけで `stop_requested` のままとする。起動時の照合を経た会議は、知らせを受けた後として扱う（NT-S-03 も）） |
 | 2026-12-30 | レビューの指摘 2 件に対応（①storage.md §5 で、完成した Chunk を、保存を依頼する前に記録の待ちの表へ加えることを明記し、保存が先に成功しても、保存済みの Chunk の参照と記録が残らないようにする（§4 の図の順序、recording.md §2、architecture.md の NT-15 も）。②storage.md §9 で、開いたままの空白区間の開始の位置を照合の後の総サンプル数の下限に加え、会議の行の総サンプル数が空白区間の開始より前にならないようにする（BD-STO-15・NT-S-08 も）） |

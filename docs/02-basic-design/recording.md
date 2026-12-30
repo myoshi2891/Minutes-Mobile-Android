@@ -7,7 +7,7 @@
 | 満たす要件 ID | FR-CNS-01・02、FR-REC-01〜09、FR-INT-01〜08、FR-SAV-04・05、FR-SET-05、NFR-REL-01・04・05、NFR-PRF-01・02、NFR-PWR-01・02、NFR-UX-02・03、SEC-PRV-01〜03、SEC-PLT-07、SEC-LOG-02・03、SEC-APP-04、INV-01・07・08・09 |
 | 解決する未解決事項 | OQ-11・12・13（OQ-01 はオーナーの決定 UD-08 で解決済みで、本書はそれを設計する。OQ の一覧は [README.md](README.md) §3） |
 | 参照元 | Minutes P1 §3.2・§3.3・§8・§14・§19、iOS 版の基本設計 `recording.md`（別リポジトリ `Minutes-Mobile` の `docs/02-basic-design/`、main `d86bf648`、2026-12-13 に参照。読み取り専用） |
-| 関連文書 | [architecture.md](architecture.md)、[storage.md](storage.md)、`ui.md`・`transcription.md`（いずれも予定。[README.md](README.md) §1） |
+| 関連文書 | [architecture.md](architecture.md)、[storage.md](storage.md)、[transcription.md](transcription.md)、`ui.md`（予定。[README.md](README.md) §1） |
 
 本書は、マイクの音声を 16 kHz・16 bit・モノラルの Chunk にするまでと、録音のフォアグラウンドサービス、入力の無音化・不調・経路の変更への対応を定める。Chunk をファイルへ書く手順・未保存の記録・確定・起動時の復旧は [storage.md](storage.md) で定める。本書の前提は [architecture.md](architecture.md) の BD-ARC-04・08・09・12〜14 と §4・§6 である。
 
@@ -106,7 +106,7 @@ flowchart TB
 9. フォアグラウンドサービスを開始し（BD-REC-11）、`startForeground()` の後に、録音パイプラインの文脈で `AudioRecord` を作り、通知を登録し、入力を指定し（§3、BD-REC-10）、`startRecording()` を呼び、読み出しのスレッドを始める。
 10. 最初のバッファが届いたら、録音のセッションを `capturing`（無音化の通知を受けているか、経路が Bluetooth なら `interrupted`）にする。手順 2 の完了からここまでの時間を単調時計で測って記録する（NFR-PRF-02。目標 1 秒、保証しない）。
 
-**開始の失敗と取り消し**: 手順 9 の後で失敗した場合（`AudioRecord` を作れない、`startRecording()` の失敗、最初のバッファの前の `read()` のエラー、最初のバッファが時間の上限までに届かない）と、手順 9・10 の間（`preparing`）に利用者が停止した場合は、`AudioRecord` を開いていれば止めて解放し、サービスを止め（前の録音の世代が使っていれば止めない。BD-REC-11）、録音のセッションを `idle` に戻す。手順 8 で文字起こしを中止していれば、マイクを閉じた後に開始の条件を評価し直させる（`transcription.md`）。音声が 1 サンプルもない会議は、手順 7 の①〜③と同じく扱う（墓標で封じ込め、失敗なら消す処理の完了を待たずに理由を表示し、非同期に消す。一覧に残さない。件数だけを記録する。停止理由は記録しない）。この開始の世代のコールバック・読み出しの結果は世代番号で捨てる（TST-GEN-05）。
+**開始の失敗と取り消し**: 手順 9 の後で失敗した場合（`AudioRecord` を作れない、`startRecording()` の失敗、最初のバッファの前の `read()` のエラー、最初のバッファが時間の上限までに届かない）と、手順 9・10 の間（`preparing`）に利用者が停止した場合は、`AudioRecord` を開いていれば止めて解放し、サービスを止め（前の録音の世代が使っていれば止めない。BD-REC-11）、録音のセッションを `idle` に戻す。手順 8 で文字起こしを中止していれば、マイクを閉じた後に開始の条件を評価し直させる（[transcription.md](transcription.md) §8）。音声が 1 サンプルもない会議は、手順 7 の①〜③と同じく扱う（墓標で封じ込め、失敗なら消す処理の完了を待たずに理由を表示し、非同期に消す。一覧に残さない。件数だけを記録する。停止理由は記録しない）。この開始の世代のコールバック・読み出しの結果は世代番号で捨てる（TST-GEN-05）。
 
 停止の順序（`capturing`・`interrupted`・`rebuilding` のどれからでも同じ）:
 

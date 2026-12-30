@@ -160,7 +160,7 @@ flowchart TB
 
 ## 3. 主要な設計決定
 
-満たす要件: FR-FIN-01、FR-REC-04・05・07・09、FR-RCV-01、FR-SAV-04・05、FR-STT-12、NFR-REL-04、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
+満たす要件: FR-FIN-01、FR-REC-04・05・07・09、FR-RCV-01、FR-SAV-04・05、FR-STT-11・12、NFR-REL-04、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
 
 | ID | 決定 | 理由 | 退けた代替案 |
 | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ flowchart TB
 | BD-ARC-04 | 時間軸を 2 本に分ける。音声の正は累積のサンプル数（サンプルのない空白区間を含まない）。画面の時刻は、そこにサンプルのない空白区間を足して導く。その長さは、注入した単調時計（`elapsedRealtime` 系。深いスリープの間も進む）で測る | 割り込みがあっても「時刻はサンプル数で数える」を保てる（FR-REC-04、INV-08）。§6 | 壁時計で Chunk の時刻を決める（時刻の変更・スリープで狂う） |
 | BD-ARC-05 | INTERNET 権限を宣言せず、アプリのコードは通信の API を持たない。MVP には通信を集める型も置かない | 通信しないことを、マージ後のマニフェストの検査と静的解析で機械的に確かめられる（SEC-NET-01、TST-SEC-01）。集める型は、P2 でオーナーが INTERNET 権限を承認したときに初めて作る（SEC-NET-04） | 将来のために通信の層を先に用意する（使わないコードが攻撃面になる） |
 | BD-ARC-06 | ログは型付きの事象（列挙・sealed の型）だけを受け付け、自由な文字列を渡せる入口を作らない | 本文・タイトル・絶対パスをログに書く経路をコンパイルの時点で塞げる（SEC-LOG-03）。出力先を差し替えて検査できる（TST-SEC-07） | 各所で `Log.d(TAG, "...$value")` を書く（レビューでしか防げない） |
-| BD-ARC-07 | アプリに組み込む依存は、Kotlin の標準ライブラリ・kotlinx-coroutines・AndroidX（いずれも Apache-2.0。[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §3.1）に限り、それ以外のサードパーティー製品は MVP で 0 件とする。個々の AndroidX の採否は各文書で決める（Room は採用しない（OQ-02 の結論。[storage.md](storage.md) の BD-STO-01）。WorkManager も採用しない（OQ-03 の結論。[transcription.md](transcription.md) の BD-STT-10）） | OS 標準と公式のライブラリで足りる（NFR-MNT-03）。管理するサプライチェーンが小さくなる（SEC-SUP 群） | DI・ログ・ZIP・JSON などのサードパーティーのライブラリを入れる |
+| BD-ARC-07 | アプリに組み込む依存は、Kotlin の標準ライブラリ・kotlinx-coroutines・AndroidX（いずれも Apache-2.0。[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §3.1）に限り、それ以外のサードパーティー製品は MVP で 0 件とする。例外は、利用者の端末で OS 標準の日本語の端末内認識（ファイル入力）が使えないと分かり、MVP に繰り上げるときの、選んだ代替エンジン（本体とモデル。FR-STT-11、UD-14）だけとし、[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §4 の手順をすべて満たしてから採用する。個々の AndroidX の採否は各文書で決める（Room は採用しない（OQ-02 の結論。[storage.md](storage.md) の BD-STO-01）。WorkManager も採用しない（OQ-03 の結論。[transcription.md](transcription.md) の BD-STT-10）） | OS 標準と公式のライブラリで足りる（NFR-MNT-03）。管理するサプライチェーンが小さくなる（SEC-SUP 群） | DI・ログ・ZIP・JSON などのサードパーティーのライブラリを入れる |
 | BD-ARC-08 | 録音中は文字起こしを実行しない。録音の経路は文字起こしの状態を参照しない | 録音の継続を最優先にする（NFR-PWR-02、INV-01）。録音中に開始の要求が来たら、その録音が終わる（録音のセッションが止まる）まで延期し、終わったら始める。録音した会議の確定は待たない（FR-STT-12、TST-STT-10）。録音の開始は、実行中の文字起こしに中止を指示するが、停止の確認を待たない（止められない実行の例外は NFR-PWR-02 と [transcription.md](transcription.md) §8） | 録音と並行して文字起こしを進める（発熱・音切れ、認識サービスとの同時の録音で自分の録音が無音化されうる） |
 | BD-ARC-09 | 録音はマイク種別のフォアグラウンドサービスで動かし、録音のセッションはプロセスの寿命の持ち主（コンポジションルートが作る録音の制御の型）が持つ。Activity と ViewModel は StateFlow で観察し、操作を伝えるだけにする。OS によるサービスの再起動では録音を再開しない（`onStartCommand` は `START_NOT_STICKY`。[recording.md](recording.md) の BD-REC-11） | 構成の変更や Activity の破棄で録音が途切れない（FR-REC-09）。録音は同意の確認と前面の操作からだけ始める（FR-REC-05、SEC-PRV-02）。背面から作り直したサービスはマイクを使えない（§1） | ViewModel が録音を持つ（Activity の終了で止まる）。再起動のたびに自動で録音を再開する（同意のない録音になり、マイクも使えない） |
 | BD-ARC-10 | 単一のプロセスで動かす（`android:process` で分けない） | ファイルと DB の書き手が 1 つになり、録音中の会議が 1 件であること（FR-REC-07）をプロセスの中で保てる。状態の共有にプロセス間通信が要らない。プロセスの終了は、分けても同じく起きうるので、復旧（BD-ARC-12）で扱う | 録音を別のプロセスに分ける（プロセス間通信、DB の多重の接近、`Application` が 2 つになる） |
@@ -386,7 +386,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | T-07 改ざん・破損 | SHA-256 を保存のときに記録し、確定・認識の直前・書き出しのときに照合する | [storage.md](storage.md)・[transcription.md](transcription.md) |
 | T-08 プロンプトインジェクション | P2・P3 の対象で、MVP には経路がない | P2 の基本設計 |
 | T-09 パスの操作 | パスは会議の ID（UUID）と連番だけで組み立てる。タイトルは書き出しのファイル名にだけ使い、無害にする | [storage.md](storage.md)・`export.md` |
-| T-10 依存の混入 | 組み込む依存を公式のものに限る（BD-ARC-07）。版の固定・ロック・検証のメタデータ・許可リスト | `dev-environment.md` |
+| T-10 依存の混入 | 組み込む依存を公式のものに限る（例外は代替エンジンだけ。BD-ARC-07）。版の固定・ロック・検証のメタデータ・許可リスト | `dev-environment.md` |
 | T-11 秘密情報の混入 | リポジトリ: コミットの前と全履歴の検査（gitleaks）、鍵のファイルの除外。実行時: MVP のアプリは秘密情報を持たない（SEC-KEY-01 は P3） | `dev-environment.md` |
 | T-12 削除の取り残し | 会議のデータを 1 つのディレクトリに集め、削除を墓標で再開できるようにする。予約したジョブと通知も取り消す | [storage.md](storage.md) |
 | T-13 同じ端末の他のアプリ | 公開するのはランチャーの Activity だけ。`PendingIntent` は `FLAG_IMMUTABLE`。重要な操作の画面で重ね表示を防ぐ。D1〜D3 の要素にアクセシビリティの機微の指定 | `ui.md`・`dev-environment.md` |

@@ -123,7 +123,7 @@ Chunk の一覧は、WAV とハッシュの記録から作り直せる（連番�
 | `route_events` | 会議の ID、サンプル番号、壁時計（表示用）、入力の種別、`AudioRecord` のサンプルレート（機器の名前・アドレス・ID を持たない。BD-REC-09） | — | 同じ趣旨 |
 | `loss_intervals` | 会議の ID、位置（落とした最初のサンプルの番号）、サンプル数、理由（入力の取りこぼし） | （会議の ID、位置） | 新規（[architecture.md](architecture.md) §6、BD-REC-04） |
 | `transcription_runs` | 文字起こしの要求と実行（要求の ID、会議の ID、実行番号、種類、きっかけ、対象の連番、元にした版、始める前の状態、状態。[transcription.md](transcription.md) §4.1） | （会議の ID、実行番号） | 新規（iOS 版は `meeting.json` の再試行の記録とジョブの行で表す） |
-| `processing_jobs` | 会議の ID、実行番号、種類、連番、状態、試行回数、実行世代、次に実行してよい時刻、失敗の分類、更新の時刻（[transcription.md](transcription.md) §4.1） | （会議の ID、実行番号、種類、連番） | 同じ趣旨 |
+| `processing_jobs` | 会議の ID、実行番号、種類、連番、状態、試行回数、回収の回数、実行世代、次に実行してよい時刻、失敗の分類、更新の時刻（[transcription.md](transcription.md) §4.1） | （会議の ID、実行番号、種類、連番） | 同じ趣旨 |
 | `transcript_versions` | 会議の ID、版、エンジンの情報、件数、版のファイルのハッシュ、実行番号、使えるか（[transcription.md](transcription.md) §6.3） | （会議の ID、版） | 同じ |
 | `usage_metrics` | 計測値（BD-STO-16） | — | 同じ趣旨 |
 

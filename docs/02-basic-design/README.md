@@ -36,7 +36,7 @@
 
 ## 3. 未解決事項（OQ）の解決の状況
 
-満たす要件: —（未解決事項の索引） ／ 解決: OQ-01〜03・05・08〜14
+満たす要件: —（未解決事項の索引） ／ 解決: OQ-01〜03・08〜14、OQ-05（確かめ方と進め方だけ。対応するかの判定は未了）
 
 | ID | 結論 | 文書 | 実機での確認 |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@
 | OQ-02 | 解決（BD-STO-01。2026-12-15 にオーナーが選んだ）。OS 同梱の SQLite（`android.database.sqlite`）を薄い自作のラッパーで使う。Room と androidx.sqlite のドライバは使わない | [storage.md](storage.md) | —（移行の前の複製と同期 `FULL` の費用はエミュレータと実機で測る） |
 | OQ-03 | 解決（BD-STT-10。2026-12-30 にオーナーが選んだ）。時間の上限のあるフォアグラウンドサービス（API 35 以上は `mediaProcessing`、34 は `dataSync`）を前面で始め、背面で拒まれたり打ち切られたりしたら、前面に戻ったときに続ける。WorkManager・`JobScheduler`・マイク種別は使わない | [transcription.md](transcription.md) | TST-DEV-10・11（背面とロック中に進むか） |
 | OQ-04 | 未解決（Live Updates は API 36.1 以上。requirements.md §11.8） | `ui.md` | TST-DEV-12 |
-| OQ-05 | 確かめ方と進め方は解決（§3.4・§11）。使えないと分かったら、代替エンジンを MVP に繰り上げる（UD-14）。対応するかの判定は、試験に使う機種が決まってから行う | [transcription.md](transcription.md) と実機 | TST-STT-07 |
+| OQ-05 | 確かめ方と進め方は解決（§3.4・§11。使えないと分かったら、代替エンジンを MVP に繰り上げる。UD-14）。**利用者の端末が対応するかの判定は未了**で、試験に使う機種が決まってから実機で行う | [transcription.md](transcription.md) と実機 | TST-STT-07（対応するかの判定。[transcription.md](transcription.md) §11 の試作で行う） |
 | OQ-06 | **持ち越し**（P2 の基本設計で扱う） | — | — |
 | OQ-07 | 未解決 | `export.md` | — |
 | OQ-08 | 解決（BD-STO-06 と §7）。開始の前は `getAllocatableBytes()`、録音中は Chunk の完成ごとに `StatFs`。予備 200 MB、段階 1 は開始時 120 分未満・録音中 30 分未満、段階 2 は 10 分未満（初期値） | [storage.md](storage.md) | TST-DEV-06（閾値の見直し） |

@@ -283,7 +283,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | ファイルの書き込みの失敗・遅れ | —（実際の失敗・遅れ） | 指定した回数だけ失敗させる。完了を任意の時点まで止める（BD-ARC-13・14。保存の文脈と未保存の記録の文脈で別々に止める） | 保存・未保存の記録・書き出し |
 | 温度・省電力・バッテリー最適化・背面の制限 | `PowerManager`・`ActivityManager.isBackgroundRestricted()` | 任意の値と変化の通知 | 文字起こしの延期、設定の画面、録音の開始の警告（[recording.md](recording.md) BD-REC-14） |
 | 背面の実行・アプリが前面にあるか | 文字起こしのフォアグラウンドサービス（[transcription.md](transcription.md) BD-STT-10）、Activity のライフサイクル | 開始の拒否・打ち切り・前面と背面の切り替えを任意に発火 | 文字起こし |
-| 端末の録音の構成の変化 | `AudioManager.registerAudioRecordingCallback()` | ほかのアプリと認識サービスの録音の開始・終了を任意に発火 | ファイル入力の確認と、認識の間の見張り（[transcription.md](transcription.md) §3.4） |
+| 端末の録音の構成の変化と、今の構成 | `AudioManager.registerAudioRecordingCallback()`・`getActiveRecordingConfigurations()` | ほかのアプリと認識サービスの録音の開始・終了を任意に起こし、知らせを任意に遅らせる・届けない | ファイル入力の確認と、認識の間の見張り（[transcription.md](transcription.md) §3.4） |
 | 状態の表示（常駐通知・ローカル通知） | `NotificationManager` | 呼び出しを記録するだけ | 録音・文字起こし |
 | 権限の状態（マイク・通知） | `checkSelfPermission` など | 許可・未決定・拒否を任意の値にする | 録音の開始・状態の表示 |
 | 前回の終了理由 | `ActivityManager.getHistoricalProcessExitReasons()` | 任意の記録の並び | 復旧（FR-RCV-05） |

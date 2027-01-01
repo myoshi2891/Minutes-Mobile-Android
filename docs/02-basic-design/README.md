@@ -42,7 +42,7 @@
 | --- | --- | --- | --- |
 | OQ-01 | 解決（UD-08）。同じ会議の続きとして自動で再開し、中断の間は空白区間として記録する | [recording.md](recording.md) BD-REC-07・08 で設計した | TST-DEV-02 |
 | OQ-02 | 解決（BD-STO-01。2026-12-15 にオーナーが選んだ）。OS 同梱の SQLite（`android.database.sqlite`）を薄い自作のラッパーで使う。Room と androidx.sqlite のドライバは使わない | [storage.md](storage.md) | —（移行の前の複製と同期 `FULL` の費用はエミュレータと実機で測る） |
-| OQ-03 | 解決（BD-STT-10。2026-12-30 にオーナーが選んだ）。時間の上限のあるフォアグラウンドサービス（API 35 以上は `mediaProcessing`、34 は `dataSync`）を前面で始め、背面で拒まれたり打ち切られたりしたら、前面に戻ったときに続ける。WorkManager・`JobScheduler`・マイク種別は使わない | [transcription.md](transcription.md) | TST-DEV-10・11（背面とロック中に進むか） |
+| OQ-03 | 解決（BD-STT-10。2026-12-30 にオーナーが選んだ）。録音用とは別のフォアグラウンドサービス（API 35 以上は時間の上限のある `mediaProcessing`、34 は上限のない `dataSync`）を前面で始め、背面で拒まれたり打ち切られたりしたら、前面に戻ったときに続ける。WorkManager・`JobScheduler`・マイク種別は使わない | [transcription.md](transcription.md) | TST-DEV-10・11（背面とロック中に進むか） |
 | OQ-04 | 未解決（Live Updates は API 36.1 以上。requirements.md §11.8） | `ui.md` | TST-DEV-12 |
 | OQ-05 | 確かめ方と進め方は解決（§3.4・§11。使えないと分かったら、代替エンジンを MVP に繰り上げる。UD-14）。**利用者の端末が対応するかの判定は未了**で、試験に使う機種が決まってから実機で行う | [transcription.md](transcription.md) と実機 | TST-STT-07（対応するかの判定。[transcription.md](transcription.md) §11 の試作で行う） |
 | OQ-06 | **持ち越し**（P2 の基本設計で扱う） | — | — |

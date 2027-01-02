@@ -181,17 +181,17 @@ stateDiagram-v2
 
 | ID | 要件 | フェーズ | 出典 |
 | --- | --- | --- | --- |
-| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`、`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` を使って認識の Activity を起動すること、`RecognizerIntent.ACTION_WEB_SEARCH` など）は使わない（SEC-NET-01）。`ACTION_RECOGNIZE_SPEECH` は、端末内の認識の `startListening()` に渡す Intent の action としてだけ使ってよい（静的解析 no_legacy_speech_recognizer。security-requirements.md §10.1）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる。保存した Chunk の認識は、認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを確かめてから始める。確かめられなければ、ジョブは開始せずに待つか失敗とし（FR-STT-06）、マイクからの取り込みを始めない。確かめる方法は基本設計で決める（`checkRecognitionSupport()` の結果はファイル入力への対応を示す値を持たないため、根拠にしない。対応しない認識サービスは、指定を無視してマイクを開くとリファレンスにある。§11.10）。確定のときの検証（FR-FIN-01 の②）に加えて、各 Chunk の音声を認識サービスに渡す直前に、そのファイルの SHA-256 を記録と照合し、一致したときだけその Chunk の認識を始める。一致しなければ認識に渡さず、改ざん・破損として記録し、ハッシュ不一致の Chunk として文字起こしの対象から外す（FR-FIN-02 の③、SEC-INT-01）。部分的に復元した Chunk（FR-RCV-02）は、記録の SHA-256 が Chunk の全体のもので一致しないため、同じく認識に渡さず、文字起こしの対象から外す。録音のファイルとハッシュは変更・削除しない | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
+| FR-STT-01 | 確定済みの会議を、端末内の音声認識で日本語の文字起こしにする。録音は読むだけで、変更・削除しない。第一候補は OS 標準の端末内認識（`SpeechRecognizer.createOnDeviceSpeechRecognizer()` と、ファイルの音声を渡す `RecognizerIntent.EXTRA_AUDIO_SOURCE`。§11.2）とする。端末内で完結することが保証されない認識（`SpeechRecognizer.createSpeechRecognizer()`、`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` を使って認識の Activity を起動すること、`RecognizerIntent.ACTION_WEB_SEARCH` など）は使わない（SEC-NET-01）。`ACTION_RECOGNIZE_SPEECH` は、端末内の認識の `startListening()` に渡す Intent の action としてだけ使ってよい（静的解析 no_legacy_speech_recognizer。security-requirements.md §10.1）。認識サービスの提供元と対応言語は端末ごとに違うため、実行時に確かめる。保存した Chunk の認識は、認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを確かめてから始める。確かめられなければ、ジョブは開始せずに待つか失敗とし（FR-STT-06）、マイクからの取り込みを始めない。確かめる方法は [transcription.md](../02-basic-design/transcription.md) の BD-STT-05 と §3.4 による（合成した音を渡して確かめる。確認の間に認識サービスがマイクを短い時間開きうることは、説明の後の利用者の操作で始めることを条件とする SEC-PRV-02 の例外とする。UD-15。`checkRecognitionSupport()` の結果はファイル入力への対応を示す値を持たないため、根拠にしない。対応しない認識サービスは、指定を無視してマイクを開くとリファレンスにある。§11.10）。確定のときの検証（FR-FIN-01 の②）に加えて、各 Chunk の音声を認識サービスに渡す直前に、そのファイルの SHA-256 を記録と照合し、一致したときだけその Chunk の認識を始める。一致しなければ認識に渡さず、改ざん・破損として記録し、ハッシュ不一致の Chunk として文字起こしの対象から外す（FR-FIN-02 の③、SEC-INT-01）。部分的に復元した Chunk（FR-RCV-02）は、記録の SHA-256 が Chunk の全体のもので一致しないため、同じく認識に渡さず、文字起こしの対象から外す。録音のファイルとハッシュは変更・削除しない | MVP | P2 §10.1、UD-01、UD-09、iOS 版 FR-STT-01 の読み替え、Web 確認（§11.2） |
 | FR-STT-02 | 文字起こしは Chunk 単位のジョブで実行し、ジョブの状態（`pending`・`processing`・`succeeded`・`failed`・`skipped`）・試行回数・エラーの分類を永続化する。中断しても未完了の Chunk から再開する。終端の `failed`（自動の再試行を終えた失敗。上限と分類は基本設計で決める）は処理済みとして数え、会議は処理を始めた状態に応じて進み（`finalized`・`transcribed` から始めた処理は `transcribed`、`completed` から始めた処理（P2）は `completed`。FR-FIN-03 の図）、その区間は失敗区間として利用者の再試行を待つ（FR-TRV-02） | MVP | P2 §9、iOS 版 FR-STT-02 |
-| FR-STT-03 | 前の Chunk の末尾（既定 3 秒）を重ねて認識し（Overlap）、重複を統合のときに除く。判定は記録し、画面で確認できる。①Overlap は、直前の連番の Chunk が使え（欠番・ファイル欠損・ハッシュ不一致でない）、間に空白区間がなく、直前の WAV の実際の終わり（開始サンプル + サンプル数）が後続の開始サンプルと一致するときだけ行う（サンプル番号の連続だけでは判定しない。空白区間があれば理由は `gap`、終わりと開始が合わなければ `discontinuous`）。②条件を満たさなければ Overlap なしで、後続の Chunk を先頭から通常どおり認識する（後続の先頭を空白・欠落として扱わない）。③境界ごとに判定を記録し、Overlap なしの理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`）も記録する | MVP | P1 §3.10、P2 §10.3・§11.3、iOS 版 FR-STT-03 |
+| FR-STT-03 | 前の Chunk の末尾（既定 3 秒）を重ねて認識し（Overlap）、重複を統合のときに除く。判定は記録し、画面で確認できる。①Overlap は、直前の連番の Chunk が使え（欠番・ファイル欠損・ハッシュ不一致でない）、間に空白区間がなく、直前の WAV の実際の終わり（開始サンプル + サンプル数）が後続の開始サンプルと一致するときだけ行う（サンプル番号の連続だけでは判定しない。空白区間があれば理由は `gap`、終わりと開始が合わなければ `discontinuous`）。エンジンが単語の時刻を返さない場合も、重ねた部分の結果を除けないので行わない（理由は `no_word_timing`）。②条件を満たさなければ Overlap なしで、後続の Chunk を先頭から通常どおり認識する（後続の先頭を空白・欠落として扱わない）。③境界ごとに判定を記録し、Overlap なしの理由（`missing`・`file_missing`・`hash_mismatch`・`gap`・`discontinuous`・`first_chunk`・`no_word_timing`）も記録する | MVP | P1 §3.10、P2 §10.3・§11.3、iOS 版 FR-STT-03 |
 | FR-STT-04 | セグメントは `(版番号, chunk, segmentIndex)` で一意とする。同じ版の中では `(chunk, segmentIndex)` で一意。版をまたぐ参照は版番号と組にする | MVP | P2 §10.5、iOS 版 FR-STT-04 |
 | FR-STT-05 | 確定文字起こしは版番号付きで保存し、再実行すると新しい版を作り、以前の版を残す。再文字起こしは `transcribed`・`completed`（P2）から `transcribing` へ遷移し、新しい版ができるまで以前の版を表示する（表示するのは SEC-INT-03 の照合に通る版のうち最も新しい版で、それより新しい版が使えなければ、その版番号と理由を併せて示す。通る版がなければ本文を表示せず、理由を示す）。完了したら元の状態（`transcribed` または `completed`）へ戻る。`completed` から再実行しても既存の AI 議事録は削除しない。各 AI 議事録はもとにした文字起こしの版番号を記録し、もとにした版が表示中の版より古ければそのことを表示する。AI 議事録の作り直しは FR-SUM-05 | MVP | P2 §11、iOS 版 FR-STT-05 |
 | FR-STT-06 | 音声認識が使えない状態（認識サービスがない・日本語のモデルが未取得・ファイル入力に非対応・一時的な失敗）では、会議を開始前の状態のまま待たせ、理由を表示する（最初の文字起こしは `finalized`、再文字起こしは `transcribed`（P2 は `completed` も）、失敗区間の再試行は `transcribed`（P2 は `completed` も）のまま。状態は変えない）。録音と確定には影響させない | MVP | P2 §5.3、Invariant 3、iOS 版 FR-STT-06 の読み替え |
 | FR-STT-07 | 日本語のモデルが端末にない場合は、OS 標準の取得の手順（`SpeechRecognizer.triggerModelDownload()`。§11.2）を利用者の明示の操作で始める。始める前に「OS の音声認識サービスが音声認識モデルをダウンロードします。会議のデータは送信されません」と説明する（SEC-NET-03） | MVP | P2 §7.4 の読み替え、iOS 版 FR-STT-07 の読み替え |
 | FR-STT-08 | セグメントごとの信頼度を取得できれば保存し、信頼度の低いセグメントを区別して表示する（単語ごとの信頼度の要求は API 34 から。§11.2） | MVP | P1 §3.8、P2 §18、iOS 版 FR-STT-08 |
-| FR-STT-09 | 使ったエンジン（認識サービスのパッケージ名と版）・言語・OS の版とセキュリティパッチを文字起こしの版ごとに記録し、表示中の版の情報を常に表示する | MVP | P1 §3.8、P2 §18、iOS 版 FR-STT-09 の読み替え |
+| FR-STT-09 | 使ったエンジン（認識サービスのパッケージ名と版。端末内の認識に使われるサービスを 1 つに決められなければ、推測せずに、導入されている認識サービスの一覧を一覧として記録する。[transcription.md](../02-basic-design/transcription.md) §3.1）・言語・OS の版とセキュリティパッチを文字起こしの版ごとに記録し、表示中の版の情報を常に表示する | MVP | P1 §3.8、P2 §18、iOS 版 FR-STT-09 の読み替え |
 | FR-STT-10 | VAD スコアの低い Chunk はスキップの候補とし、`skipped` として記録する。原音は消さない。利用者は手動で文字起こしできる | P2 | P1 §3.2、P2 §13、Invariant 7、iOS 版 FR-STT-10 |
-| FR-STT-11 | OS 標準の端末内認識が使えない端末のための代替エンジン（候補: whisper.cpp・sherpa-onnx。モデルのライセンスも確認する）。採否は基本設計で比較して決める（UD-09）。利用者の端末で OS 標準の日本語の端末内認識（ファイル入力）が使えなければ、MVP に繰り上げるかを OQ-05 で決める。ML Kit GenAI は既定では採用しない（UD-09、SEC-NET-06） | P2 | P2 §7.2、UD-09、iOS 版 FR-STT-11 の読み替え |
+| FR-STT-11 | OS 標準の端末内認識が使えない端末のための代替エンジン（候補: whisper.cpp・sherpa-onnx。モデルのライセンスも確認する）。候補の比較は [transcription.md](../02-basic-design/transcription.md) §3.5 による（UD-09）。利用者の端末で OS 標準の日本語の端末内認識（ファイル入力）が使えないと分かったら、MVP に繰り上げる（UD-14。判定は OQ-05）。ML Kit GenAI は既定では採用しない（UD-09、SEC-NET-06） | P2 | P2 §7.2、UD-09、iOS 版 FR-STT-11 の読み替え |
 | FR-STT-12 | 文字起こしの開始は設定（FR-SET-02）で切り替える。自動開始（既定で有効）なら確定の直後に始め、無効なら利用者の指示で始める。自動開始のときに別の会議を録音中なら、すぐには始めずに待ち行列に入れ、その録音が終わってから始める（NFR-PWR-02） | MVP | 新規、iOS 版 FR-STT-12 |
 | FR-STT-13 | 端末が高温のとき（`PowerManager.getCurrentThermalStatus()` が `THERMAL_STATUS_SEVERE` 以上。§11.10）や省電力モードのときは、文字起こしの開始を延期し、そのことを表示する。利用者が明示すれば実行できる | MVP | P2 §5.2 の読み替え、iOS 版 FR-STT-13 の読み替え |
 
@@ -288,7 +288,7 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | NFR-PWR-01 | 60 分の録音での電池の消費と温度の状態の推移を実測する（保証しない） | MVP | P1 §5 の流儀、iOS 版 NFR-PWR-01 |
 | NFR-PWR-02 | 録音中は重い処理（文字起こし・要約）をしない。例外は、録音の開始時に中止を指示したが止める手段のない実行の残りだけとする（録音の開始を待たせず、新しい処理を始めず、結果を使わず、発生を記録する） | MVP | P2 §20、iOS 版 NFR-PWR-02 |
-| NFR-PWR-03 | 長い文字起こしは OS のバックグラウンド処理の仕組み（WorkManager の長時間の実行、フォアグラウンドサービスの種別と実行時間の上限など）を使い、端末の状態（温度・電池・省電力・Doze）に従う。方式は基本設計で決める（OQ-03） | MVP | 新規、iOS 版 NFR-PWR-03 の読み替え |
+| NFR-PWR-03 | 長い文字起こしは OS のバックグラウンド処理の仕組み（フォアグラウンドサービス）を使い、端末の状態（温度・電池・省電力・Doze）に従う。①API 34 では `dataSync` を使い、実行時間の上限はない。②API 35 以上では `mediaProcessing` を使い、背面で動けるのは 24 時間に合計 6 時間までとなる（§11.10.2）。背面で認識を拒まれたり OS に打ち切られたりしたら止まり、前面に戻ったら未完了の Chunk から自動で続ける（OQ-03、[transcription.md](../02-basic-design/transcription.md) の BD-STT-10） | MVP | 新規、iOS 版 NFR-PWR-03 の読み替え |
 
 ### 6.5 UX（使い勝手）
 
@@ -325,7 +325,7 @@ Minutes P2 §25 の Invariant 1〜10 を変えずに継承する。
 | INV-01 | Live STT failure ≠ Recording failure | 録音中の文字起こし（P3）が失敗しても録音は止まらない。録音の経路は文字起こしの状態を参照しない | FR-REC-05、NFR-PWR-02 | P2 §25 Invariant 1、iOS 版 INV-01 |
 | INV-02 | AI failure ≠ Transcript loss | AI 議事録の失敗で文字起こしを失わない | FR-SUM-03・07 | P2 §25 Invariant 2、iOS 版 INV-02 |
 | INV-03 | STT failure ≠ Recording loss | 文字起こしは録音を読むだけで、失敗しても録音を失わない | FR-STT-01・06 | P2 §25 Invariant 3、iOS 版 INV-03 |
-| INV-04 | Queue failure ≠ Job metadata loss | ジョブの状態は永続化した表だけが記録であり、実行のきっかけ（WorkManager など）が失われてもジョブは失われない | FR-STT-02、FR-RCV-04 | P2 §25 Invariant 4、iOS 版 INV-04 の読み替え |
+| INV-04 | Queue failure ≠ Job metadata loss | ジョブの状態は永続化した表だけが記録であり、実行のきっかけ（フォアグラウンドサービスなど）が失われてもジョブは失われない | FR-STT-02、FR-RCV-04 | P2 §25 Invariant 4、iOS 版 INV-04 の読み替え |
 | INV-05 | Duplicate delivery ≠ Duplicate transcript | 同じ処理が重複して届いてもセグメントは重複しない | FR-STT-04、FR-SAV-03 | P2 §25 Invariant 5、iOS 版 INV-05 |
 | INV-06 | AI regeneration ≠ Manual note overwrite | AI 議事録を作り直しても手動ノートは上書きされない | FR-NOT-01・02 | P2 §25 Invariant 6、iOS 版 INV-06 |
 | INV-07 | VAD false negative ≠ Original audio loss | VAD が誤って無音と判定しても原音は消えない | FR-STT-10 | P2 §25 Invariant 7、iOS 版 INV-07 |
@@ -349,7 +349,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | 異常終了後の復旧 | IndexedDB を走査 | 起動時に会議のディレクトリとメタデータを照合 | 同じ（照合の関数を DB の作り直しと共用する） | FR-RCV 群 |
 | 文字起こし | faster-whisper（サーバー） | SpeechAnalyzer・SpeechTranscriber。代替は WhisperKit（P2） | `SpeechRecognizer` の端末内認識（ファイル入力）。代替は whisper.cpp・sherpa-onnx（P2 または繰り上げ） | 言語のモデルは認識サービスが取得する（SEC-NET-03） |
 | VAD | RMS の簡易判定と Silero | RMS の簡易判定 | RMS の簡易判定（録音時） | — |
-| ジョブの基盤 | SQLite の `processing_jobs`（lease・retry・sweeper） | 永続化したメタデータ上のジョブ表と起動時の回収、継続処理のタスク | 永続化したメタデータ上のジョブ表と起動時の回収、WorkManager（実行のきっかけ） | ジョブ表が正（INV-04）。OQ-03 |
+| ジョブの基盤 | SQLite の `processing_jobs`（lease・retry・sweeper） | 永続化したメタデータ上のジョブ表と起動時の回収、継続処理のタスク | 永続化したメタデータ上のジョブ表と起動時の回収、フォアグラウンドサービス（背面の実行） | ジョブ表が正（INV-04）。OQ-03 |
 | 要約（P2） | Ollama | Foundation Models（端末内だけ） | Gemini Nano（AICore）、または OSS のランタイム | OQ-06 |
 | 手動ノート（P2） | BlockNote | SwiftUI のテキスト編集 | Compose のテキスト編集 | AI は書き込まない |
 | 外部通信の遮断 | CSP・`assertLocalHost()`・`redirect: "error"` | 通信のコードを持たないことと静的解析 | INTERNET 権限を宣言しない（マージ後のマニフェストを検査）ことと静的解析 | SEC-NET 群 |
@@ -380,7 +380,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | 入力の無音化を検出できる時刻の精度 | OS の通知が遅れうる | 実機で検出の遅れを記録する（TST-INT-08） |
 | Bluetooth 機器のマイクの音声が録音にまったく入らない | 入力の指定が守られる保証がなく、経路の変化は後から通知され、OS はフレームごとの入力元を示さない（§11.10.2） | 検出した後の音声を捨てて空白区間にする（FR-INT-03）。残った長さを実機で記録する（TST-DEV-04） |
 | 割り込みの後に自動で再開できる | 割り込みの種類と OS の判断に左右される | 再開できなかった回数と理由を記録する（FR-INT-02・05） |
-| 端末内の音声認識の日本語の精度・速度・ファイル入力への対応 | 端末と認識サービスの提供元で違う | エンジンと端末ごとに実時間比と信頼度を記録する（NFR-PRF-03、TST-STT-07）。使えなければ OQ-05 |
+| 端末内の音声認識の日本語の精度・速度・ファイル入力への対応 | 端末と認識サービスの提供元で違う | エンジンと端末ごとに実時間比と信頼度を記録する（NFR-PRF-03、TST-STT-07）。使えなければ代替エンジンを MVP に繰り上げる（UD-14、OQ-05） |
 | 端末内の LLM が常にスキーマに従う（P2） | モデルの出力は確率的である | スキーマの検証と `rejected`（FR-SUM-03） |
 | 長い文字起こしがバックグラウンドで完了する | Doze・実行時間の上限・省電力に左右される | Chunk 単位で再開する（FR-STT-02）。TST-DEV-11 |
 | リサンプリングの品質 | OS の変換器と自作の実装で違う | TST-AUD-02 の基準で判定する |
@@ -410,6 +410,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | `RecognizerIntent.EXTRA_REQUEST_WORD_TIMING`・`EXTRA_REQUEST_WORD_CONFIDENCE` | 34 | 時刻と信頼度（FR-STT-08） |
 
 - `SpeechRecognizer` のリファレンスには、（通常の）実装は音声をリモートのサーバーへ送って認識する可能性が高い、とある。このため、端末内の認識だけを使い（FR-STT-01）、端末内で完結しない認識は使わない（SEC-NET-01）。
+- 2026-12-30 の時点で、公開のリファレンスは `createOnDeviceSpeechRecognizer()` と `isOnDeviceRecognitionAvailable()` を API レベル 10000（開発中の版を表す番号）で非推奨とし、`EXTRA_PREFER_OFFLINE` を付けた通常の認識を勧めている。`EXTRA_PREFER_OFFLINE` は認識サービスによっては効果がないので、これには替えない（SEC-NET-01）。API 37 の SDK では非推奨ではない。targetSdk を上げる前に確かめる（[transcription.md](../02-basic-design/transcription.md) の BD-STT-02）。
 - `RecognizerIntent` の各定数の追加の API レベルは、リファレンスの各定数の「Added in API level」の記載で確認した。
 - 出典: <https://developer.android.com/reference/android/speech/SpeechRecognizer>、<https://developer.android.com/reference/android/speech/RecognizerIntent>
 
@@ -477,14 +478,15 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | `Window.setHideOverlayWindows()`（API 31）と `HIDE_OVERLAY_WINDOWS` 権限 | SEC-APP-05 | 確認済み（権限の保護レベルは ui.md の着手時に確かめる） |
 | `AudioManager.setCommunicationDevice()`（API 31）と、Bluetooth 機器のマイクの経路 | FR-INT-03、OQ-12 | 確認済み（API の意味は 2026-12-06、Bluetooth のマイクを録音に使う手順と BLUETOOTH_CONNECT の要否は 2026-12-13、`AudioRecord.setPreferredDevice()` による入力の指定は 2026-12-16。§11.10.2。指定が守られることは実機で確かめる。TST-DEV-04） |
 | AudioPlaybackCapture（API 29）が通話用途の音声を取得できないこと | §3.2 | 確認済み |
-| 認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを、認識の開始前に確かめる方法（`checkRecognitionSupport()` の結果がファイル入力への対応を示すか） | FR-STT-01・06 | 確認済み（示さない。確かめる方法は transcription.md で決める） |
+| 認識サービスがファイルの音声入力（`EXTRA_AUDIO_SOURCE`）を受け付けることを、認識の開始前に確かめる方法（`checkRecognitionSupport()` の結果がファイル入力への対応を示すか） | FR-STT-01・06 | 確認済み（示さない。確かめる方法は [transcription.md](../02-basic-design/transcription.md) §3.4） |
 | フォアグラウンドサービスの `dataSync` の実行時間の上限と `mediaProcessing` の種別（Android 15）、WorkManager の長時間の実行 | NFR-PWR-03、OQ-03 | 確認済み |
 | 通知の権限がないときのフォアグラウンドサービスの通知の見え方 | FR-INT-02、NFR-UX-03 | 確認済み |
 | ADB で導入したアプリにマニフェストの機種の制限（画面サイズの宣言など）が効かないこと | CON-03 | 確認済み（ADB について直接の記述はなく、OS が照合しないことの確認） |
 | Android Gradle Plugin と AndroidX のライブラリの最新の安定版（Kotlin・Gradle・detekt・ktlint・ktfmt・gitleaks は 2026-12-02 に確認した。[dependencies-and-costs.md](dependencies-and-costs.md) §3） | CON-04・08 | 確認済み（[dependencies-and-costs.md](dependencies-and-costs.md) §3） |
 | 稼働中の DB で、行の削除の後の `VACUUM` と `PRAGMA wal_checkpoint(TRUNCATE)` によって、消した会議の内容が DB のファイルと WAL のバイト列に残らないこと（Android の同梱の SQLite の版とコンパイルの設定、`SQLiteDatabase` が開くときの接続の設定（自動のチェックポイント・`journal_size_limit` など）のもとで） | SEC-DAT-05 | 未確認（公式の文書の記述は 2026-12-19 に確認した。§11.10.2。接続の設定は storage.md の詳細設計の着手時に SDK のソースで確かめ、残らないことはエミュレータと実機で確かめる。TST-SEC-05、[storage.md](../02-basic-design/storage.md) §10 の手順 5） |
 | 実行中の `VACUUM` を `rawQuery()` の `CancellationSignal` で中止できること（中止が効くまでの時間と、DB の内容が変わらないことを含む） | SEC-DAT-05、NFR-PRF-02 | 未確認（合図が接続へ渡ることは 2026-12-29 に SDK のソースで確認した。§11.10.2。エミュレータと実機で確かめる。[storage.md](../02-basic-design/storage.md) §12・§14 の NT-S-14） |
-| whisper.cpp・sherpa-onnx で使うモデルのライセンス（本体のライセンスと版は 2026-12-02 に確認した。[dependencies-and-costs.md](dependencies-and-costs.md) §3.4） | FR-STT-11、COST-05 | 未確認（P2 の候補で、採否は OQ-05 による。transcription.md の着手時に確かめる） |
+| whisper.cpp・sherpa-onnx で使うモデルのライセンス（本体のライセンスと版は 2026-12-02 に確認した。[dependencies-and-costs.md](dependencies-and-costs.md) §3.4） | FR-STT-11、COST-05 | 確認済み（2026-12-30。[dependencies-and-costs.md](dependencies-and-costs.md) §3.4。使うモデルを決めたら、採用の前に §4 の手順で改めて確かめる） |
+| 端末内の認識サービスが、アプリが背面にある間・ロック中も、ファイル入力の認識を続けること | NFR-PWR-03、OQ-03 | 未確認（共通の枠組みは、認識の開始のたびに、使用中だけの権限である RECORD_AUDIO を確かめる。§11.10.2。実機で確かめる。[transcription.md](../02-basic-design/transcription.md) §11 の P-5、TST-DEV-10・11） |
 
 ### 11.10 基本設計の着手時に確認した事項
 
@@ -529,9 +531,10 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | バッテリー最適化と背面の制限（FR-INT-08、OQ-13） | `PowerManager.isIgnoringBatteryOptimizations()`、`Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`（最適化の一覧の画面）、`Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`（直接の除外の要求。REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 権限が要る）は API 23。公式の文書は、Google Play のポリシーが、アプリの中核の機能が損なわれる場合を除き直接の除外の要求を禁じるとし、許容する例に録音のアプリはない。`ActivityManager.isBackgroundRestricted()`（API 28）は、利用者が背面の制限を有効にしたかを返し、真なら背面の処理は強く制限され、少なくともジョブとアラームは動かず、アプリの Activity が前面にないとフォアグラウンドサービスを開始できない（充電中も同じ）。実行中のフォアグラウンドサービスへの影響は書かれていない（2026-12-13 に確認） | 公式の文書（doze-standby）、SDK（`PowerManager`・`ActivityManager`） |
 | AudioPlaybackCapture（§3.2） | API 29。取得できるのは、用途が `USAGE_MEDIA`・`USAGE_GAME`・`USAGE_UNKNOWN` の再生音だけで、ほかの用途（通話の用途を含む）は取得できない。`MediaProjection` も要る | SDK（`AudioPlaybackCaptureConfiguration`） |
 | 認識の対応の確認（FR-STT-01・06） | `SpeechRecognizer.checkRecognitionSupport()` は API 33。結果の `RecognitionSupport` は、端末内の導入済み・対応・取得中の言語と、オンラインの言語の一覧だけを持ち、ファイルの音声入力への対応を示す値を持たない。`RecognizerIntent.EXTRA_AUDIO_SOURCE` のリファレンスは「この指定がないか、認識サービスがこの機能に対応しなければ、認識サービスはマイクを開く」とする。`SpeechRecognizer` のメソッドはメインスレッドから呼び、使うには RECORD_AUDIO の権限が要る | SDK（`SpeechRecognizer`・`RecognitionSupport`・`RecognizerIntent`） |
-| 時間の上限のあるフォアグラウンドサービス（NFR-PWR-03、OQ-03） | Android 15 以上を対象とするアプリでは、`dataSync` と `mediaProcessing`（API 35 で追加）は、背面で 24 時間に合計 6 時間まで動ける（種別ごとに数え、利用者がアプリを前面に出すと戻る）。上限で `Service.onTimeout(int, int)`（API 35）が呼ばれ、数秒のうちに止めないとクラッシュする。使い切った後の開始は `ForegroundServiceStartNotAllowedException` になる。`shortService` は約 3 分。`microphone` の種別に上限は書かれていない | SDK（`ServiceInfo`・`Service`）、公式の文書（fgs の timeout・service-types） |
+| 認識の権限と結果の形（FR-STT-01・03・08・09、OQ-03・05。2026-12-30 に確認） | 認識サービスの共通の枠組み（`RecognitionService`）は、`EXTRA_AUDIO_SOURCE` があっても、認識の開始のたびに呼び出し元の RECORD_AUDIO を確かめ、得られなければ `ERROR_INSUFFICIENT_PERMISSIONS` を返して取り消す。RECORD_AUDIO は使用中だけの権限なので、背面では拒まれうる。`RecognitionPart` は開始の時刻と 5 段階の信頼度を持ち、終わりの時刻を持たない。`EXTRA_MASK_OFFENSIVE_WORDS` の既定は true。`cancel()`・`destroy()` に完了の知らせはない。端末内の認識に使われるサービスを直接知る公開の API は見当たらない | SDK（`RecognitionService`・`RecognitionPart`・`RecognizerIntent`・`SpeechRecognizer`）、公式の文書（fgs の service-types） |
+| 時間の上限のあるフォアグラウンドサービス（NFR-PWR-03、OQ-03） | Android 15 以上を対象とするアプリでは、`dataSync` と `mediaProcessing`（API 35 で追加）は、背面で 24 時間に合計 6 時間まで動ける（種別ごとに数え、利用者がアプリを前面に出すと戻る）。API 34 の端末の `dataSync` に、この上限はない。上限で `Service.onTimeout(int, int)`（API 35）が呼ばれ、数秒のうちに止めないとクラッシュする。使い切った後の開始は `ForegroundServiceStartNotAllowedException` になる。`shortService` は約 3 分。`microphone` の種別に上限は書かれていない | SDK（`ServiceInfo`・`Service`）、公式の文書（fgs の timeout・service-types） |
 | 背面からのフォアグラウンドサービスの開始（FR-REC-05） | Android 12 以上を対象とするアプリは、例外を除き背面から開始できない。マイク・カメラ・位置の種別は、使用中だけの権限のため、背面では例外に当たっても作れず `SecurityException` になる。システムによるサービスの再起動（`START_STICKY`）が例外に当たるかは文書にない。`startForegroundService()` で始めたサービスは、ANR の間隔と同程度の時間のうちに `startForeground()` を呼ばないと、システムがプロセスを落とす（`Context` の Javadoc。2026-12-13 に確認） | 公式の文書（fgs の restrictions-bg-start）、SDK（`Context`） |
-| WorkManager の長時間の実行（NFR-PWR-03、OQ-03） | API 34 以上を対象とするアプリは、長時間の Worker すべてにフォアグラウンドサービスの種別を指定する（WorkManager の `SystemForegroundService` にマニフェストで宣言する）。10 分を超えて動ける。Android 16 からは、フォアグラウンドサービスを使う長時間の Worker もジョブの割り当てを使い切りうる | 公式の文書（long-running） |
+| WorkManager の長時間の実行（NFR-PWR-03、OQ-03） | API 34 以上を対象とするアプリは、長時間の Worker すべてにフォアグラウンドサービスの種別を指定する（WorkManager の `SystemForegroundService` にマニフェストで宣言する）。10 分を超えて動ける。Android 16 からは、フォアグラウンドサービスを使う長時間の Worker もジョブの割り当てを使い切りうる。ライブラリのマニフェストは、WAKE_LOCK・ACCESS_NETWORK_STATE・RECEIVE_BOOT_COMPLETED・FOREGROUND_SERVICE の権限を加える（2026-12-30 に確認。ACCESS_NETWORK_STATE は SEC-NET-01 が禁じる） | 公式の文書（long-running）、WorkManager のマニフェスト |
 | 通知の権限がないとき（FR-INT-02、NFR-UX-03） | フォアグラウンドサービスの開始に POST_NOTIFICATIONS は要らないが、通知は要る。権限が拒否されていると、フォアグラウンドサービスの通知は通知欄に出ず、タスク マネージャーにだけ出る。メディアセッションの通知は例外 | 公式の文書（notification-permission） |
 | マニフェストの機種の宣言（CON-03） | `<uses-feature>` は情報のためだけのもので、OS は導入の前に照合しない。`<compatible-screens>` は OS が読まない。`<supports-screens>` の `requiresSmallestWidthDp` も OS は見ない。いずれも Google Play などのストアでの絞り込みに使われる（ADB での導入についての直接の記述はない） | 公式の文書（uses-feature・compatible-screens・supports-screens の要素） |
 | Keystore の鍵（OQ-10、UD-11） | `KeyGenParameterSpec.Builder.setUnlockedDeviceRequired()`（API 28）には Android 12〜14 で次の不具合があり、Android 15 で直った: 画面ロックがないと鍵を作れない・使えない、画面ロックを外すと鍵が自動で削除される、顔など強くない生体認証での解除では鍵が再び使えるようにならない。`setUserAuthenticationRequired(true)` の鍵は、画面ロックを外すと元に戻せない形で無効になる | SDK（`KeyGenParameterSpec`） |
@@ -540,7 +543,7 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 出典（公式の文書）:
 
 - フォアグラウンドサービス: <https://developer.android.com/develop/background-work/services/fgs/timeout>、<https://developer.android.com/develop/background-work/services/fgs/service-types>、<https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start>
-- WorkManager: <https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running>
+- WorkManager: <https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running>、<https://github.com/androidx/androidx/blob/androidx-main/work/work-runtime/src/main/AndroidManifest.xml>（2026-12-30 に確認）
 - 通知の権限: <https://developer.android.com/develop/ui/views/notifications/notification-permission>
 - 同時の録音・Bluetooth の権限・Doze とバッテリー最適化（2026-12-13 に確認）: <https://developer.android.com/media/platform/sharing-audio-input>、<https://developer.android.com/develop/connectivity/bluetooth/bt-permissions>、<https://developer.android.com/training/monitoring-device-state/doze-standby>
 - マニフェストの要素: <https://developer.android.com/guide/topics/manifest/uses-feature-element>、<https://developer.android.com/guide/topics/manifest/compatible-screens-element>、<https://developer.android.com/guide/topics/manifest/supports-screens-element>
@@ -554,9 +557,9 @@ Android の列は候補であり、決定は基本設計の `BD-xxx-nn` で行�
 | --- | --- | --- | --- | --- |
 | OQ-01 | 割り込みの後に自動で再開するか、会議を分けるか | 基本設計（録音） | iOS 版 OQ-01 と同じ論点 | 解決（UD-08。同じ会議の続きとして自動で再開する） |
 | OQ-02 | メタデータの保存方式（OS 同梱の SQLite と薄い自作のラッパーか、Room か） | 基本設計（保存） | iOS 版 OQ-02 と同じ論点。iOS 版は自作のラッパーを選んだ | 解決（[storage.md](../02-basic-design/storage.md) の BD-STO-01。2026-12-15 にオーナーが選んだ。OS 同梱の SQLite（`android.database.sqlite`）を薄い自作のラッパーで使い、Room と androidx.sqlite のドライバは使わない） |
-| OQ-03 | 長い文字起こしのバックグラウンドでの実行方式（WorkManager の長時間の実行、フォアグラウンドサービスの種別 `dataSync`・`mediaProcessing`・`shortService` と実行時間の上限、Doze） | 基本設計（文字起こし） | NFR-PWR-03 | 未解決 |
+| OQ-03 | 長い文字起こしのバックグラウンドでの実行方式（WorkManager の長時間の実行、フォアグラウンドサービスの種別 `dataSync`・`mediaProcessing`・`shortService` と実行時間の上限、Doze） | 基本設計（文字起こし） | NFR-PWR-03 | 解決（[transcription.md](../02-basic-design/transcription.md) の BD-STT-10。2026-12-30 にオーナーが選んだ。録音用とは別のフォアグラウンドサービス（API 35 以上は `mediaProcessing`、34 は `dataSync`）を前面で始め、背面で拒まれたり打ち切られたりしたら止めて、前面に戻ったら続ける。WorkManager・`JobScheduler`・マイク種別は使わない。背面とロック中に進むかは実機で確かめる。TST-DEV-10・11） |
 | OQ-04 | ロック画面とステータスバーでの録音の状態の表示（常駐通知の公開用の版、API 36.1 以上の Live Updates） | 基本設計（画面） | NFR-UX-03、SEC-PLT-07 | 未解決 |
-| OQ-05 | 利用者の端末で、OS 標準の端末内認識が日本語のファイル入力・単語の時刻・信頼度に対応するか。対応しなければ、代替エンジン（FR-STT-11）を MVP に繰り上げるか | 基本設計（文字起こし）と実機 | 試験に使う機種が決まってから確かめる | 未解決 |
+| OQ-05 | 利用者の端末で、OS 標準の端末内認識が日本語のファイル入力・単語の時刻・信頼度に対応するか。対応しなければ、代替エンジン（FR-STT-11）を MVP に繰り上げるか | 基本設計（文字起こし）と実機 | 試験に使う機種が決まってから確かめる | 確かめ方と進め方は解決（[transcription.md](../02-basic-design/transcription.md) §3.4・§11。使えないと分かったら代替エンジンを MVP に繰り上げる。UD-14）。対応するかの判定は、機種が決まってから実機で行う |
 | OQ-06 | P2 の端末内 LLM（Gemini Nano と ML Kit GenAI か、OSS か）と、ML Kit のデータ送信の扱い | P2 の基本設計 | FR-SUM-01、SEC-NET-06 | 持ち越し（P2） |
 | OQ-07 | 書き出しの方式（共有シートとストレージ アクセス フレームワークの使い分け。共有の完了は確実には受け取れないため、一時ファイルの消し方も） | 基本設計（書き出し） | FR-EXP-01、SEC-DAT-06 | 未解決 |
 | OQ-08 | 空き容量の警告の閾値と、空き容量の取り方 | 基本設計（保存） | FR-SAV-04、NFR-CAP-01 | 解決（[storage.md](../02-basic-design/storage.md) の BD-STO-06 と §7。開始の前は `getAllocatableBytes()`、録音中は Chunk の完成ごとに `StatFs`。予備 200 MB、段階 1 は開始時 120 分未満・録音中 30 分未満、段階 2 は 10 分未満（初期値。TST-DEV-06 で見直す）） |

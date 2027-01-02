@@ -10,7 +10,7 @@ MinutesMobile Android 版（Android スマートフォン向け・端末内完�
 | 要件定義 | [01-requirements/security-requirements.md](01-requirements/security-requirements.md) | 初版（2026-12-02） | データの分類・脅威・セキュリティとプライバシーの要件（SEC）・静的解析で禁止するもの・OWASP MASVS v2 対応表 |
 | 要件定義 | [01-requirements/test-requirements.md](01-requirements/test-requirements.md) | 初版（2026-12-02） | テストの方針・必須の試験シナリオ（TST）・CI のゲート・エミュレータの限界・完了の定義 |
 | 要件定義 | [01-requirements/dependencies-and-costs.md](01-requirements/dependencies-and-costs.md) | 初版（2026-12-02） | 費用が発生しうる項目（COST）・OS 標準の API・依存とライセンスの台帳・依存を追加する手順 |
-| 基本設計 | [02-basic-design/README.md](02-basic-design/README.md) | 着手（architecture.md 初版 2026-12-06、recording.md 初版 2026-12-13、storage.md 初版 2026-12-15。ほかの 4 文書は未着手） | MVP の 7 文書（architecture・recording・storage・transcription・ui・export・dev-environment。UD-07）と、OQ の解決の状況 |
+| 基本設計 | [02-basic-design/README.md](02-basic-design/README.md) | 着手（architecture.md 初版 2026-12-06、recording.md 初版 2026-12-13、storage.md 初版 2026-12-15、transcription.md 初版 2026-12-30。ほかの 3 文書は未着手） | MVP の 7 文書（architecture・recording・storage・transcription・ui・export・dev-environment。UD-07）と、OQ の解決の状況 |
 | 詳細設計 | `03-detailed-design/` | 未着手 | 基本設計の後に作る |
 | 試験記録 | `04-test-records/` | 未着手 | 実機の試験の記録（様式は test-requirements.md §3.8） |
 
@@ -119,7 +119,7 @@ ID の省略記法:
 
 ## 5. オーナー決定事項（UD）
 
-UD-02・03・09・10 は 2026-12-02 の質問への回答、UD-11〜13 は 2026-12-06 の質問への回答、ほかは iOS 版から継承した決定（計画の承認をもって記録）である。
+UD-02・03・09・10 は 2026-12-02 の質問への回答、UD-11〜13 は 2026-12-06 の質問への回答、UD-14・15 は 2026-12-30 の質問への回答、ほかは iOS 版から継承した決定（計画の承認をもって記録）である。
 
 | ID | 日付 | 決定 | 影響 |
 | --- | --- | --- | --- |
@@ -136,6 +136,8 @@ UD-02・03・09・10 は 2026-12-02 の質問への回答、UD-11〜13 は 2026-
 | UD-11 | 2026-12-06 | 保存データの保護（OQ-10）は、**MVP は CE ストレージだけ**で守り、Android Keystore の鍵によるアプリ独自の暗号化はしない。P2 でアプリのロックと合わせて再評価する（Android 12〜14 の Keystore の不具合で鍵を失い、録音を読めなくなる危険を避ける。requirements.md §11.10.2） | SEC-DAT-02・08、T-01、TST-DEV-03・10。OQ-10 を解決 |
 | UD-12 | 2026-12-06 | サードパーティー製のキーボード（IME）への対策（OQ-14）は、**SEC-PLT-06 の①〜③**（IME の個人の学習の無効化・同梱でない IME の警告・残る危険の明記）とし、同梱でない IME での入力は拒まない | SEC-PLT-03・06、TST-SEC-10。OQ-14 を解決 |
 | UD-13 | 2026-12-06 | EPL のライセンスの **JUnit 4・JUnit Jupiter・JaCoCo** を、テストと開発の道具に限って採用してよい（アプリに組み込まない）。使うものの最終の選択は開発環境の基本設計で行う | dependencies-and-costs.md §3.2・§3.3、test-requirements.md §1 |
+| UD-14 | 2026-12-30 | 利用者の端末で **OS 標準の日本語のファイル認識が使えないと分かったら、代替エンジンを MVP に繰り上げる**。それまでは P2 のままとし、差し替えの接続点だけを用意する | FR-STT-11、OQ-05、[02-basic-design/transcription.md](02-basic-design/transcription.md) §3.5・§11 |
+| UD-15 | 2026-12-30 | 認識サービスが録音のファイルを読めるかを確かめる間に、**対応しない認識サービスがマイクを短い時間開きうることを、説明と利用者の操作の後に限って認める**（SEC-PRV-02 の例外）。会議の音声は使わず、開いたことを検出したら直ちに中止し、結果を使わず、保存しない | FR-STT-01、SEC-PRV-02、TST-STT-11 |
 
 継承しない iOS 版の UD:
 

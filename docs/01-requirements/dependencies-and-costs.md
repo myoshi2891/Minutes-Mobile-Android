@@ -42,7 +42,7 @@ Android のフレームワークと Java の標準 API は、アプリに追加�
 | `android.system.Os`・`OsConstants` | ファイルの同期・rename・リンクと、失敗の errno | MVP | 小さなファイルと Chunk の原子的な書き込み（storage.md の BD-STO-09）。ファイルの port の実装の中だけで使う |
 | `ClipboardManager` | コピー | MVP | コピーの型の中だけで使う（SEC-PLT-01） |
 | `android.app.ApplicationExitInfo` | 前回のプロセスの終了理由 | MVP | FR-RCV-05 |
-| `JobScheduler` | バックグラウンドの処理（WorkManager を使わない場合） | MVP | OQ-03 |
+| フォアグラウンドサービス（`mediaProcessing`・`dataSync`） | 文字起こしの背面の実行 | MVP | OQ-03 の結論（[transcription.md](../02-basic-design/transcription.md) の BD-STT-10）。`JobScheduler` は使わない |
 | `android.hardware.biometrics.BiometricPrompt` | アプリのロック | P2 | SEC-APP-02 |
 | `android.speech.tts.TextToSpeech` | 試験用の合成音声 | MVP（試験） | TST-GEN-08 |
 
@@ -64,7 +64,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kotlin の標準ライブラリ | 言語の標準ライブラリ | Apache-2.0 | 2.4.21（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（CON-04） |
 | kotlinx-coroutines | 非同期の処理 | Apache-2.0 | 1.11.0（2026-12-02） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補 |
-| AndroidX（core・activity・lifecycle・Compose の UI と Material 3・WorkManager など） | 画面・ライフサイクル・バックグラウンドの処理 | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06。Room は採用しない。§3.5）。ui 1.13.1 は compileSdk 37.1 以上を求める（AAR の `aar-metadata.properties` の `minCompileSdk=37`・`minCompileMinorSdk=1`。material3 1.5.0 は 37 以上。2026-12-12 に確認） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03。Compose BOM 2026.12.00 の ui 1.13.1 は compileSdk 37.1 以上を求め、CON-01 と [CLAUDE.md](../../CLAUDE.md) §4 の compileSdk 37 と食い違う（開発機の SDK Platform も 37.0。[requirements.md](requirements.md) §11.10.1）。採用の前に基本設計で解消する） |
+| AndroidX（core・activity・lifecycle・Compose の UI と Material 3 など） | 画面・ライフサイクル | Apache-2.0 | core-ktx 1.19.1、activity-compose 1.13.0、lifecycle 2.11.1、Compose BOM 2026.12.00（ui 1.13.1・material3 1.5.0）、work-runtime-ktx 2.12.0、room-runtime 2.8.5（2026-12-06。WorkManager と Room は採用しない。§3.5）。ui 1.13.1 は compileSdk 37.1 以上を求める（AAR の `aar-metadata.properties` の `minCompileSdk=37`・`minCompileMinorSdk=1`。material3 1.5.0 は 37 以上。2026-12-12 に確認） | Gradle の依存 | MVP | 未確認 | 未確認 | 未確認 | 候補（採否は基本設計。Room は OQ-02、WorkManager は OQ-03 で不採用。Compose BOM 2026.12.00 の ui 1.13.1 は compileSdk 37.1 以上を求め、CON-01 と [CLAUDE.md](../../CLAUDE.md) §4 の compileSdk 37 と食い違う（開発機の SDK Platform も 37.0。[requirements.md](requirements.md) §11.10.1）。採用の前に基本設計で解消する） |
 | AndroidX biometric | アプリのロック | Apache-2.0 | 1.4.0（2026-12-06） | Gradle の依存 | P2 | 未確認 | 未確認 | 未確認 | 候補 |
 
 ### 3.2 開発ツール（アプリに組み込まない）
@@ -96,8 +96,8 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 
 | 製品 | 用途 | ライセンス | 調査時点の版（確認日） | 組み込み方 | フェーズ | 費用（§4 の手順 2） | 通信（§4 の手順 4） | 保守の状況（§4 の手順 6） | 状態 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| whisper.cpp | 文字起こしの代替エンジン（FR-STT-11） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.9.6（2026-12-02） | ネイティブのライブラリ（NDK） | P2（OQ-05 で MVP に繰り上げうる） | 未確認 | 未確認 | 未確認 | 候補 |
-| sherpa-onnx | 文字起こしの代替エンジン（FR-STT-11） | Apache-2.0（モデルのライセンスは別に確かめる。COST-05） | 2.0.3（2026-12-02） | ネイティブのライブラリ（NDK）と Kotlin の API | P2（OQ-05 で MVP に繰り上げうる） | 未確認 | 未確認 | 未確認 | 候補 |
+| whisper.cpp | 文字起こしの代替エンジン（FR-STT-11） | MIT。Whisper のモデルの重みも MIT（2026-12-30 に確認。§3.6） | 1.9.6（2026-12-02） | ネイティブのライブラリ（NDK） | P2（OS 標準の認識が使えなければ MVP。UD-14） | 未確認 | 未確認 | 未確認 | 候補 |
+| sherpa-onnx | 文字起こしの代替エンジン（FR-STT-11） | Apache-2.0。日本語のモデルの例の ReazonSpeech-k2-v2 も Apache-2.0。SenseVoiceSmall は独自のライセンスなので、オーナーの確認なしには使わない（COST-05。2026-12-30 に確認。§3.6） | 2.0.3（2026-12-02） | ネイティブのライブラリ（NDK）と Kotlin の API | P2（OS 標準の認識が使えなければ MVP。UD-14） | 未確認 | 未確認 | 未確認 | 候補 |
 | llama.cpp | 端末内 LLM のランタイム（FR-SUM-01） | MIT（モデルのライセンスは別に確かめる。COST-05） | 1.1.0（2026-12-02） | ネイティブのライブラリ（NDK） | P2 | 未確認 | 未確認 | 未確認 | 候補（OQ-06） |
 
 ### 3.5 採用しないもの
@@ -109,6 +109,7 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 | クラウドの音声認識・LLM の API（Gemini API・Firebase AI Logic・Vertex AI など） | 会議のデータを端末の外へ送る（SEC-NET-01・02） |
 | Gradle のビルドスキャン・Develocity | 費用とビルドの情報の外部への送信（COST-07、SEC-SUP-07） |
 | 通信のライブラリ（OkHttp・Ktor の client・Retrofit） | INTERNET 権限を持たない（SEC-NET-01） |
+| AndroidX WorkManager | ライブラリのマニフェストが、SEC-NET-01 で禁じた ACCESS_NETWORK_STATE を加える。長い実行には結局フォアグラウンドサービスが要る（OQ-03。[transcription.md](../02-basic-design/transcription.md) の BD-STT-10） |
 | AndroidX Room・androidx.sqlite のドライバ | OQ-02 で、OS 同梱の SQLite を薄い自作のラッパーで使うことにした（2026-12-15 にオーナーが選んだ。[storage.md](../02-basic-design/storage.md) の BD-STO-01）。Room はコードの生成（KSP）と依存の追加が要る |
 
 ### 3.6 版の出典
@@ -130,6 +131,14 @@ Android SDK と Android Studio は無償だが、独自の利用条件（SDK の
 - whisper.cpp: <https://github.com/ggml-org/whisper.cpp/releases>
 - sherpa-onnx: <https://github.com/k2-fsa/sherpa-onnx/releases>
 - llama.cpp: <https://github.com/ggml-org/llama.cpp/releases>
+
+次は 2026-12-30 に確認した（代替エンジンのモデルのライセンスと、WorkManager のマニフェスト）。
+
+- Whisper（コードとモデルの重み）: <https://github.com/openai/whisper>
+- whisper.cpp のモデルの大きさと入手元: <https://github.com/ggml-org/whisper.cpp/blob/master/models/README.md>
+- ReazonSpeech-k2-v2: <https://huggingface.co/reazon-research/reazonspeech-k2-v2>
+- SenseVoiceSmall: <https://huggingface.co/FunAudioLLM/SenseVoiceSmall>
+- WorkManager のマニフェスト: <https://github.com/androidx/androidx/blob/androidx-main/work/work-runtime/src/main/AndroidManifest.xml>
 
 次は 2026-12-06 に確認した。
 

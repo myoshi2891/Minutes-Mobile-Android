@@ -7,7 +7,7 @@
 | 満たす要件 ID | FR-FIN-01・03、FR-REC-04・05・07・09、FR-RCV-01・04・05、FR-SAV-04・05、NFR-REL-04・05、NFR-PRF-01、NFR-PWR-02、NFR-MNT-01〜05、SEC-NET-01・05・06、SEC-DAT-01・03・04・07、SEC-LOG-01〜05、SEC-APP-03・04、SEC-PLT-04・05・07、SEC-INP-03、TST-GEN-01〜08、INV-01〜10 |
 | 解決する未解決事項 | —（OQ-10・14 はオーナーの決定 UD-11・12 で解決し、本書はそれを前提にする。OQ の一覧は [README.md](README.md) §3） |
 | 参照元 | Minutes P1 §1・§5・§6・§27、Minutes P2 §4・§6・§25、iOS 版の基本設計 `architecture.md`（別リポジトリ `Minutes-Mobile` の `docs/02-basic-design/`、main `30002494`、2026-12-01 時点） |
-| 関連文書 | [recording.md](recording.md)、[storage.md](storage.md)、`transcription.md`・`ui.md`・`export.md`・`dev-environment.md`（いずれも予定。[README.md](README.md) §1） |
+| 関連文書 | [recording.md](recording.md)、[storage.md](storage.md)、[transcription.md](transcription.md)、`ui.md`・`export.md`・`dev-environment.md`（いずれも予定。[README.md](README.md) §1） |
 
 本書は基本設計の入口である。全体の構成・信頼の境界・層とモジュール・並行性・状態モデルと、**セキュリティとテストのシフトレフトの注意点の総覧**（§12・§13）を定める。個別の機能の設計は関連文書に置く。
 
@@ -34,7 +34,7 @@
 **この確認から導いた設計上の制約:**
 
 - 録音は前面での利用者の操作からだけ始め、OS によるサービスの再起動では再開しない（BD-ARC-09）。背面から作り直してもマイクを使えないため、強制終了の後は次の起動の復旧に任せる（BD-ARC-12）。
-- 認識サービスに Chunk を渡す前に、ファイル入力への対応を `checkRecognitionSupport()` 以外の方法で確かめる。確かめずに認識を始めると、認識サービスが会議の外の音を録りうる（FR-STT-01。方法は `transcription.md`）。
+- 認識サービスに Chunk を渡す前に、ファイル入力への対応を `checkRecognitionSupport()` 以外の方法で確かめる。確かめずに認識を始めると、認識サービスが会議の外の音を録りうる（FR-STT-01。方法は [transcription.md](transcription.md) §3.4）。
 - `SpeechRecognizer` の呼び出しだけは Main で行い、ファイルの入出力と SHA-256 は Main の外で行う（§4）。
 - API 35 以上の機能（`mediaProcessing`・Live Updates など）は、実行時に版を確かめて使う。使えない版の代わりを各文書に用意する。
 
@@ -55,6 +55,7 @@ flowchart LR
             UI["Compose の画面"] <--> VM["状態保持<br/>（ViewModel・StateFlow）"]
             VM <--> SV["アプリケーションサービス"]
             FGS["録音のフォアグラウンドサービス<br/>（マイク種別）"] --> SV
+            TFGS["文字起こしのフォアグラウンドサービス<br/>（背面の実行）"] --> SV
             SV --> PIPE["録音パイプライン"]
             PIPE --> FILES[("会議のディレクトリ<br/>WAV・meeting.json・文字起こし<br/>D1・D2・D3")]
             SV <--> DB[("メタデータの DB<br/>D3・処理の状態")]
@@ -65,7 +66,6 @@ flowchart LR
         subgraph OS["信頼の境界 B: OS と他のアプリ"]
             MIC["音声入力<br/>AudioRecord"]
             SR["認識サービス<br/>（端末内の認識。提供元は端末ごと）"]
-            BG["背面の実行<br/>（OQ-03）"]
             NTF["常駐通知・ローカル通知<br/>（ロック画面に出る）"]
             SHARE["共有シート・SAF<br/>（受け取る側のアプリ）"]
             CLIP["クリップボード"]
@@ -79,8 +79,7 @@ flowchart LR
         DEST["書き出し先<br/>（他の端末・クラウド）"]
     end
     MIC --> PIPE
-    JOB <-->|"開いた Chunk と認識の結果"| SR
-    SV --> BG
+    JOB <-->|"照合した PCM（対応の確認では合成した音）のパイプと認識の結果"| SR
     SV -->|"D1〜D3 を含めない"| NTF
     SR -.->|"認識モデルの取得<br/>OS 側の通信・利用者の明示の操作のみ"| MODEL
     SV -->|"利用者の明示の操作のみ"| SHARE --> DEST
@@ -95,7 +94,7 @@ flowchart LR
 | 経路 | 越える境界 | 越えるデータ | 条件 | 要件 |
 | --- | --- | --- | --- | --- |
 | マイクの入力 | B → A | 音声 | 同意の確認の後、録音中だけ。前面の操作から始めたマイク種別のフォアグラウンドサービスの中で読む | SEC-PRV-02、FR-REC-05 |
-| 音声認識 | A ↔ B | Chunk の音声（開いたファイル記述子）と認識の結果 | 端末内の認識だけ。ファイル入力への対応を確かめ、認識の直前に SHA-256 を照合した Chunk だけを渡す。アプリは通信しない。認識サービスは別のアプリで、渡した音声の扱いは OS の端末内の認識の約束に依る（`transcription.md`） | FR-STT-01、SEC-NET-01、SEC-INT-01 |
+| 音声認識 | A ↔ B | Chunk の音声（照合したバイト列から取り出した PCM）か、ファイル入力の確認のための合成した音と、認識の結果 | 端末内の認識だけ。会議の音声は、ファイル入力への対応を確かめ、認識の直前に SHA-256 を照合した Chunk の PCM だけを、パイプで渡す。例外は、その対応を確かめるためにアプリの中で合成した音（会議の音声を含まない）だけで、Chunk の照合を経ずに、同じくパイプで渡す（[transcription.md](transcription.md) §3.4）。どちらの場合も、録音のファイルの記述子は渡さない（同 BD-STT-04）。アプリは通信しない。認識サービスは別のアプリで、渡した音声の扱いは OS の端末内の認識の約束に依る（[transcription.md](transcription.md) §14） | FR-STT-01、SEC-NET-01、SEC-INT-01 |
 | 認識モデルの取得 | B → C | モデルの名前など（認識サービスが送る。会議のデータを含まない） | 利用者の明示の操作で始め、始める前に説明する | SEC-NET-03、FR-STT-07 |
 | 書き出し | A → B → C | 利用者が選んだ会議のファイル | 利用者の明示の操作。毎回、保護の外に出ることを表示する。`FileProvider`（`exported="false"`）の一時的な URI の権限だけを渡す（方式は OQ-07） | SEC-DAT-04・06、FR-EXP-03 |
 | クリップボード（コピー） | A → B（→ C） | 利用者がコピーした文字起こし・会議のタイトルの文字列 | 利用者の明示の操作で、コピーの型だけを通す。機微の印を付け、一定の時間の後にアプリが消す。タイトルの入力欄で OS の編集メニューからコピーした内容、キーボードのクリップボードの履歴、メーカーの端末間のクリップボードの同期は制御の外（残る危険。`ui.md`） | SEC-PLT-01 |
@@ -119,7 +118,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | 画面（Compose） | 描画、操作の受け付け | 状態の判断、I/O | Main |
 | 状態保持（ViewModel） | 画面ごとの表示の状態（StateFlow）。サービスの状態を表示用の値に写す | ファイル・DB への直接の接近、録音のセッションの所有 | Main（`viewModelScope`） |
-| OS の入口 | `Application`・`Activity`・録音のフォアグラウンドサービス・背面の実行の入口（OQ-03）。OS のライフサイクルと事象を、サービスの呼び出しに写すだけ | 判断、手順 | Main |
+| OS の入口 | `Application`・`Activity`・録音のフォアグラウンドサービス・文字起こしのフォアグラウンドサービス（[transcription.md](transcription.md) BD-STT-10）。OS のライフサイクルと事象を、サービスの呼び出しに写すだけ | 判断、手順 | Main |
 | アプリケーションサービス | 用途ごとの手順（録音の開始と停止、確定、復旧、文字起こしの進行、書き出し、削除）。副作用の実行 | 判断の規則（ドメインへ委ねる） | 注入した直列のディスパッチャー（§4） |
 | ドメイン | **純粋なロジック**。状態遷移、Finalization Barrier、Chunk の分割、WAV の符号化と検証、統合と重複の排除、再試行の判定、容量の縮退の判定、入力の検証 | I/O、時刻の取得、乱数、Android の API | どこからでも呼べる（不変の値と関数） |
 | インフラ | OS・ファイル・DB との接続（interface の実装） | 判断の規則 | 専用の直列の文脈 |
@@ -160,7 +159,7 @@ flowchart TB
 
 ## 3. 主要な設計決定
 
-満たす要件: FR-FIN-01、FR-REC-04・05・07・09、FR-RCV-01、FR-SAV-04・05、FR-STT-12、NFR-REL-04、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
+満たす要件: FR-FIN-01、FR-REC-04・05・07・09、FR-RCV-01、FR-SAV-04・05、FR-STT-11・12、NFR-REL-04、NFR-MNT-01〜03、NFR-PWR-02、SEC-NET-01・04、SEC-DAT-01・02・05、SEC-LOG-03、SEC-PRV-02、TST-GEN-04・06、TST-SEC-07、INV-01・08・10
 
 | ID | 決定 | 理由 | 退けた代替案 |
 | --- | --- | --- | --- |
@@ -170,8 +169,8 @@ flowchart TB
 | BD-ARC-04 | 時間軸を 2 本に分ける。音声の正は累積のサンプル数（サンプルのない空白区間を含まない）。画面の時刻は、そこにサンプルのない空白区間を足して導く。その長さは、注入した単調時計（`elapsedRealtime` 系。深いスリープの間も進む）で測る | 割り込みがあっても「時刻はサンプル数で数える」を保てる（FR-REC-04、INV-08）。§6 | 壁時計で Chunk の時刻を決める（時刻の変更・スリープで狂う） |
 | BD-ARC-05 | INTERNET 権限を宣言せず、アプリのコードは通信の API を持たない。MVP には通信を集める型も置かない | 通信しないことを、マージ後のマニフェストの検査と静的解析で機械的に確かめられる（SEC-NET-01、TST-SEC-01）。集める型は、P2 でオーナーが INTERNET 権限を承認したときに初めて作る（SEC-NET-04） | 将来のために通信の層を先に用意する（使わないコードが攻撃面になる） |
 | BD-ARC-06 | ログは型付きの事象（列挙・sealed の型）だけを受け付け、自由な文字列を渡せる入口を作らない | 本文・タイトル・絶対パスをログに書く経路をコンパイルの時点で塞げる（SEC-LOG-03）。出力先を差し替えて検査できる（TST-SEC-07） | 各所で `Log.d(TAG, "...$value")` を書く（レビューでしか防げない） |
-| BD-ARC-07 | アプリに組み込む依存は、Kotlin の標準ライブラリ・kotlinx-coroutines・AndroidX（いずれも Apache-2.0。[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §3.1）に限り、それ以外のサードパーティー製品は MVP で 0 件とする。個々の AndroidX の採否は各文書で決める（Room は採用しない（OQ-02 の結論。[storage.md](storage.md) の BD-STO-01）。WorkManager は OQ-03） | OS 標準と公式のライブラリで足りる（NFR-MNT-03）。管理するサプライチェーンが小さくなる（SEC-SUP 群） | DI・ログ・ZIP・JSON などのサードパーティーのライブラリを入れる |
-| BD-ARC-08 | 録音中は文字起こしを実行しない。録音の経路は文字起こしの状態を参照しない | 録音の継続を最優先にする（NFR-PWR-02、INV-01）。録音中に開始の要求が来たら、その録音が終わる（録音のセッションが止まる）まで延期し、終わったら始める。録音した会議の確定は待たない（FR-STT-12、TST-STT-10）。録音の開始は、実行中の文字起こしに中止を指示するが、停止の確認を待たない（止められない実行の例外は NFR-PWR-02 と `transcription.md`） | 録音と並行して文字起こしを進める（発熱・音切れ、認識サービスとの同時の録音で自分の録音が無音化されうる） |
+| BD-ARC-07 | アプリに組み込む依存は、Kotlin の標準ライブラリ・kotlinx-coroutines・AndroidX（いずれも Apache-2.0。[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §3.1）に限り、それ以外のサードパーティー製品は MVP で 0 件とする。例外は、利用者の端末で OS 標準の日本語の端末内認識（ファイル入力）が使えないと分かり、MVP に繰り上げるときの、選んだ代替エンジン（本体とモデル。FR-STT-11、UD-14）だけとし、[dependencies-and-costs.md](../01-requirements/dependencies-and-costs.md) §4 の手順をすべて満たしてから採用する。個々の AndroidX の採否は各文書で決める（Room は採用しない（OQ-02 の結論。[storage.md](storage.md) の BD-STO-01）。WorkManager も採用しない（OQ-03 の結論。[transcription.md](transcription.md) の BD-STT-10）） | OS 標準と公式のライブラリで足りる（NFR-MNT-03）。管理するサプライチェーンが小さくなる（SEC-SUP 群） | DI・ログ・ZIP・JSON などのサードパーティーのライブラリを入れる |
+| BD-ARC-08 | 録音中は文字起こしを実行しない。録音の経路は文字起こしの状態を参照しない | 録音の継続を最優先にする（NFR-PWR-02、INV-01）。録音中に開始の要求が来たら、その録音が終わる（録音のセッションが止まる）まで延期し、終わったら始める。録音した会議の確定は待たない（FR-STT-12、TST-STT-10）。録音の開始は、実行中の文字起こしに中止を指示するが、停止の確認を待たない（止められない実行の例外は NFR-PWR-02 と [transcription.md](transcription.md) §8） | 録音と並行して文字起こしを進める（発熱・音切れ、認識サービスとの同時の録音で自分の録音が無音化されうる） |
 | BD-ARC-09 | 録音はマイク種別のフォアグラウンドサービスで動かし、録音のセッションはプロセスの寿命の持ち主（コンポジションルートが作る録音の制御の型）が持つ。Activity と ViewModel は StateFlow で観察し、操作を伝えるだけにする。OS によるサービスの再起動では録音を再開しない（`onStartCommand` は `START_NOT_STICKY`。[recording.md](recording.md) の BD-REC-11） | 構成の変更や Activity の破棄で録音が途切れない（FR-REC-09）。録音は同意の確認と前面の操作からだけ始める（FR-REC-05、SEC-PRV-02）。背面から作り直したサービスはマイクを使えない（§1） | ViewModel が録音を持つ（Activity の終了で止まる）。再起動のたびに自動で録音を再開する（同意のない録音になり、マイクも使えない） |
 | BD-ARC-10 | 単一のプロセスで動かす（`android:process` で分けない） | ファイルと DB の書き手が 1 つになり、録音中の会議が 1 件であること（FR-REC-07）をプロセスの中で保てる。状態の共有にプロセス間通信が要らない。プロセスの終了は、分けても同じく起きうるので、復旧（BD-ARC-12）で扱う | 録音を別のプロセスに分ける（プロセス間通信、DB の多重の接近、`Application` が 2 つになる） |
 | BD-ARC-11 | DI のフレームワークを使わず、`Application` が持つコンポジションルートで依存を手で組み立てる。Activity・Service・ViewModel はそこから依存を受け取る | 依存を増やさない（BD-ARC-07）。注釈の処理やコードの生成が要らない。注入の点（§7）がコードの上で明示され、テストでは偽物を渡して組み立てられる | Hilt（プラグインとコードの生成でビルドが複雑になる）、Koin（サードパーティー製で、解決の誤りが実行時まで分からない） |
@@ -217,7 +216,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | 会議の状態 | `recording` / `stop_requested` / `finalizing` / `finalized` / `transcribing` / `transcribed`（P2: `summarizing` / `completed`） | する（DB と `meeting.json`） | [requirements.md](../01-requirements/requirements.md) §5.5 の図をそのまま採る |
 | 録音のセッションの状態 | `idle` / `preparing` / `capturing` / `interrupted` / `rebuilding` / `stopping`（iOS 版と同じ。`interrupted` は理由（無音化・作り直し待ち・Bluetooth の入力）を持つ。[recording.md](recording.md) §5） | しない（プロセスの中だけ。空白区間と未保存の記録は永続化する。[recording.md](recording.md)・[storage.md](storage.md)） | [recording.md](recording.md) |
-| ジョブの状態 | `pending` / `processing` / `succeeded` / `failed` / `skipped` | する（DB） | `transcription.md` |
+| ジョブの状態 | `pending` / `processing` / `succeeded` / `failed` / `skipped` | する（DB） | [transcription.md](transcription.md) §4 |
 
 - 割り込みの間も会議の状態は `recording` のままで、録音のセッションの状態だけが `interrupted` になる（UD-08）。
 - 録音中の会議は同時に 1 件（FR-REC-07）。プロセスが 1 つで、録音のセッションの持ち主も 1 つ（BD-ARC-09・10）なので、Minutes の会議のロック（複数のタブへの対策）は要らない。
@@ -250,7 +249,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 ```
 
 - 空白区間は、開始と終了の位置（16 kHz のサンプル番号）と、開始と終了の単調時計の値を持つ（FR-REC-04）。種類は 2 つある。①**サンプルのない空白区間**（入力が止まった間と、無音化の間に捨てた 0 の連なり。[recording.md](recording.md) §5.2）は、開始と終了の位置が同じで、その値を空白区間の位置 k とする（空白の直後に来るサンプルの番号。空白は k − 1 と k の間にある）。②**サンプルのある空白区間**（無音化の間に受け取って捨てずに残したフレームの範囲）は、開始から終了の位置の手前までのサンプルを持つ。その時間はサンプルが表すので、会議の時刻に足さない（上の式に入れない。同じ時間を二度数えない）。サンプル番号の連続は切らない。無音化の期間の始まり（期間の最初のフレームの位置）では、それまでの音声を Chunk として閉じて保存する（FR-INT-01。期間の中で残したフレームは捨てずに次の Chunk に入り、その開始サンプルは閉じた Chunk の終わりと同じ）。ほかのサンプルのある空白区間の境界では Chunk を区切らない（[recording.md](recording.md) §5.2）。FR-STT-03 の「間に空白区間がない」は、境界（直前の Chunk の終わり = 後続の開始の位置）にサンプルのない空白区間がなく、サンプルのある空白区間も境界にかからない（開始の位置 ≤ 境界 ≤ 終了の位置でない）ことをいう。どちらかがあれば Overlap をせず、理由は `gap` とする（TST-STT-08）。
-- 境界の規則: 空白の直前で終わる区間（終了の位置 e = k）には、その空白の長さを足さない。再開の後のサンプル k から始まる区間には足す。これで、空白の前で終わる発話の終了時刻は空白の手前に、再開の後の発話の開始時刻は空白の後ろに置かれる。
+- 境界の規則: 空白の直前で終わる区間（終了の位置 e = k）には、その空白の長さを足さない。再開の後のサンプル k から始まる区間には足す。これで、空白の前で終わる発話の終了時刻は空白の手前に、再開の後の発話の開始時刻は空白の後ろに置かれる。長さ 0 の区間（s = e）は、サンプル s から始まる区間として扱い、終了時刻を開始時刻と同じにする（式のままでは、s = e = k のときに開始にだけ空白の長さが足され、終了が開始より前になる）。サンプルのない空白区間そのものは、この規則の対象にしない（長さは記録した値を使う）。
 - サンプルのない空白区間の長さは単調時計（`elapsedRealtime` 系）の差で測る（空白にはサンプルがないため、ここだけは時計を使う）。サンプルのある空白区間も開始と終了の単調時計を記録するが、表示と記録にだけ使い、会議の時刻には使わない。壁時計は、表示用の開始日時・同意の日時（`consentConfirmedAt`）にだけ使う。
 - 書き出し用の一時ファイルの保持期間（SEC-DAT-06）は、壁時計で測らない（利用者が時刻を進めると期限の前に消え、戻すと期限を過ぎても残るため）。ファイルごとに、経過の下限（作成から確かに過ぎた時間の合計）と、最後に観測したときの端末の起動の回数（`Settings.Global.BOOT_COUNT`。[requirements.md](../01-requirements/requirements.md) §11.10.2）と、注入した単調時計の値（`elapsedRealtime` 系）を記録する（作成のときは経過の下限を 0 とし、そのときの 2 つの値を記録する）。削除の契機（起動時・書き出しのとき・満了に合わせた契機）のたびに観測し、次の分を経過の下限に足して、3 つの値を記録し直す。①起動の回数が前の観測と同じなら、単調時計の差を足す。②違えば（前の観測の後に端末が再起動した）、今の単調時計の値（今の起動からの時間）を足す。前の観測から電源が切れるまでと、電源が切れていた間は数えない。③起動の回数を読めないときは、単調時計の値が前の観測より小さい（再起動が確かな）ときだけ②とし、ほかは①とする。どの場合も足すのは実際の経過以下なので、経過の下限が保持期間に達したもの（期限切れ）だけを消せば、期限の前には消さない。再起動を繰り返しても、起動ごとに観測した経過が足されていくので経過の下限は増え続け、期限切れのものは再起動の後の契機でも消せる（消すのは、数えない時間の分だけ遅れうる）。3 つの値は 1 回の書き込みで原子的に更新する（一部だけ更新されると、同じ時間を二度足して期限の前に消しうる。書き込みに失敗したときは前の 3 つの値が残り、次の観測で同じ区間を数え直す）。保持期間の値と、再起動や次の書き出しを待たずに走る削除の契機の方式（残りの時間の求め方を含む）は `export.md` で決める（OQ-07）。
 - 入力の取りこぼし（リングバッファのあふれなど）を検出できた場合は、空白区間ではなく**欠落区間**（[requirements.md](../01-requirements/requirements.md) §13）として、16 kHz の時間軸の位置（落とした最初のサンプルの番号）とサンプル数で記録する。リングバッファは変換（リサンプリング。FR-REC-02）の前の、入力のサンプリング周波数（44.1 kHz・48 kHz など）のフレームを持つので、落としたフレーム数をそのままサンプル数にしない。変換の端数の位置（次に出す 16 kHz のサンプルが当たる、入力のフレームの上の小数を含む位置）から数えて、落としたフレームの範囲に当たる 16 kHz のサンプルの数を欠落区間のサンプル数とし、位置は取りこぼしの直前までに出した 16 kHz のサンプルの次の番号とする。端数の位置は落としたフレームの分だけ進めて、取りこぼしの後の変換へ引き継ぐ（取りこぼしのたびに丸めないので、時刻がずれていかない）。取りこぼしは入力が止まっていた間（空白区間）ではなく、受け取った後で失った音声なので、サンプル番号は換算したサンプル数だけ進め、会議の時刻を導くときに足さない（上の式は変わらない）。画面では空白区間と区別して表示し（FR-TRV-03）、連結した書き出しでは同じサンプル数の無音で補う（FR-FIN-02 の③。空白区間は補わない）。検出の方法と記録の形は [recording.md](recording.md) の BD-REC-04 と §2 による。
@@ -283,7 +282,8 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | 空き容量 | `StorageManager`・`StatFs`（[storage.md](storage.md) の BD-STO-06） | 任意の値 | 容量の縮退 |
 | ファイルの書き込みの失敗・遅れ | —（実際の失敗・遅れ） | 指定した回数だけ失敗させる。完了を任意の時点まで止める（BD-ARC-13・14。保存の文脈と未保存の記録の文脈で別々に止める） | 保存・未保存の記録・書き出し |
 | 温度・省電力・バッテリー最適化・背面の制限 | `PowerManager`・`ActivityManager.isBackgroundRestricted()` | 任意の値と変化の通知 | 文字起こしの延期、設定の画面、録音の開始の警告（[recording.md](recording.md) BD-REC-14） |
-| 背面の実行 | OQ-03 の方式（WorkManager かフォアグラウンドサービス） | 開始・打ち切りを任意に発火 | 文字起こし |
+| 背面の実行・アプリが前面にあるか | 文字起こしのフォアグラウンドサービス（[transcription.md](transcription.md) BD-STT-10）、Activity のライフサイクル | 開始の拒否・打ち切り・前面と背面の切り替えを任意に発火 | 文字起こし |
+| 端末の録音の構成の変化と、今の構成 | `AudioManager.registerAudioRecordingCallback()`・`getActiveRecordingConfigurations()` | ほかのアプリと認識サービスの録音の開始・終了を任意に起こし、知らせを任意に遅らせる・届けない | ファイル入力の確認と、認識の間の見張り（[transcription.md](transcription.md) §3.4） |
 | 状態の表示（常駐通知・ローカル通知） | `NotificationManager` | 呼び出しを記録するだけ | 録音・文字起こし |
 | 権限の状態（マイク・通知） | `checkSelfPermission` など | 許可・未決定・拒否を任意の値にする | 録音の開始・状態の表示 |
 | 前回の終了理由 | `ActivityManager.getHistoricalProcessExitReasons()` | 任意の記録の並び | 復旧（FR-RCV-05） |
@@ -316,7 +316,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | Recording is Source of Truth、Invariant 1〜10 | そのまま継承する |
 | 30 秒の Chunk・Standalone WAV・SHA-256・連番 | そのまま継承する（[recording.md](recording.md)・[storage.md](storage.md)） |
 | Finalization Barrier | 継承する。照合の相手は端末内のファイル |
-| ジョブの再試行・回収・冪等性 | 継承する。lease の取り合いは単一のプロセスのため簡略化する（`transcription.md`） |
+| ジョブの再試行・回収・冪等性 | 継承する。lease の取り合いは単一のプロセスのため簡略化する（[transcription.md](transcription.md) §4） |
 | Overlap と重複の排除 | 継承する |
 | Minutes の IndexedDB とサーバーへの再送、保存の状態機械、バックエンドの死活監視 | **不要**。保存先が 1 つになる |
 | Minutes の起動ごとの認証トークン、CSP、ホストの許可リスト | **不要**。通信がない（BD-ARC-05） |
@@ -382,10 +382,10 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | T-04 OS の機能を通じた流出 | コピーはコピーの型だけ（機微の印・時間の後の消去）。テキストの選択を使わない。IME の学習の無効化と警告（UD-12）。OS の検索・ショートカット・Content Capture・自動入力の対象から外す。残る危険（入力欄の OS のコピー、キーボードの履歴、メーカーのクリップボードの同期）を設定画面に書く | `ui.md` |
 | T-05 ログ・最近の画面への残留 | 型付きのログ（BD-ARC-06）。最近の画面のサムネイルを止める（`FLAG_SECURE` を使うかは `ui.md`） | `ui.md` |
 | T-06 同意のない録音・録音中が分からない | 同意の確認を通らないと録音を始められない状態遷移にする。再起動で録音を再開しない（BD-ARC-09）。常駐通知と OS のマイクのインジケータ | [recording.md](recording.md)・`ui.md` |
-| T-07 改ざん・破損 | SHA-256 を保存のときに記録し、確定・認識の直前・書き出しのときに照合する | [storage.md](storage.md)・`transcription.md` |
+| T-07 改ざん・破損 | SHA-256 を保存のときに記録し、確定・認識の直前・書き出しのときに照合する | [storage.md](storage.md)・[transcription.md](transcription.md) |
 | T-08 プロンプトインジェクション | P2・P3 の対象で、MVP には経路がない | P2 の基本設計 |
 | T-09 パスの操作 | パスは会議の ID（UUID）と連番だけで組み立てる。タイトルは書き出しのファイル名にだけ使い、無害にする | [storage.md](storage.md)・`export.md` |
-| T-10 依存の混入 | 組み込む依存を公式のものに限る（BD-ARC-07）。版の固定・ロック・検証のメタデータ・許可リスト | `dev-environment.md` |
+| T-10 依存の混入 | 組み込む依存を公式のものに限る（例外は代替エンジンだけ。BD-ARC-07）。版の固定・ロック・検証のメタデータ・許可リスト | `dev-environment.md` |
 | T-11 秘密情報の混入 | リポジトリ: コミットの前と全履歴の検査（gitleaks）、鍵のファイルの除外。実行時: MVP のアプリは秘密情報を持たない（SEC-KEY-01 は P3） | `dev-environment.md` |
 | T-12 削除の取り残し | 会議のデータを 1 つのディレクトリに集め、削除を墓標で再開できるようにする。予約したジョブと通知も取り消す | [storage.md](storage.md) |
 | T-13 同じ端末の他のアプリ | 公開するのはランチャーの Activity だけ。`PendingIntent` は `FLAG_IMMUTABLE`。重要な操作の画面で重ね表示を防ぐ。D1〜D3 の要素にアクセシビリティの機微の指定 | `ui.md`・`dev-environment.md` |
@@ -413,7 +413,7 @@ data class Transition(val next: MeetingStatus, val effects: List<MeetingEffect>)
 | NS-12 | 利用者の入力（タイトル）をパスの組み立てに使わない | 設計・単体（TST-SEC-06） |
 | NS-13 | 削除の対象に新しいデータを足し忘れない。会議のデータは必ず会議のディレクトリの下に置き、予約したジョブと通知も取り消す | 設計・結合（TST-SEC-05） |
 | NS-14 | 前回の終了理由は、理由のコードと時刻だけを残す。説明の文字列とトレースは保存もログもしない | 設計・単体（TST-RCV-05） |
-| NS-15 | 認識サービスに渡す前に、ファイル入力への対応と SHA-256 を確かめる。対応しない認識サービスはマイクを開きうる | 設計・結合（TST-STT-01） |
+| NS-15 | 認識サービスに会議の音声を渡す前に、ファイル入力への対応と SHA-256 を確かめる。対応しない認識サービスはマイクを開きうる | 設計・結合（TST-STT-01） |
 | NS-16 | 実機で録音した音声と書き起こしを、リポジトリ・試験の記録に入れない | 運用（TST-CI-04） |
 
 ---
